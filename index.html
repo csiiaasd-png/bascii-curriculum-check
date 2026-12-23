@@ -1,0 +1,2017 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BAScii Curriculum Check</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,420;9..144,520;9..144,620&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<style>
+  :root{
+    --bg:#F4F3F1;
+    --surface:#FFFFFF;
+    --surface-2:#EDEAE1;
+    --ink:#18130A;
+    --ink-soft:#6E6659;
+    --line:#E1DACB;
+    --accent:#AA8313;
+    --accent-ink:#ffffff;
+    --accent-soft:#F3E7CB;
+    --good:#0E9B72;
+    --good-soft:#DBF3EA;
+    --warn:#0866BF;
+    --warn-soft:#DCEBFB;
+    --miss:#5D4008;
+    --miss-soft:#EFE6D2;
+    --shadow: 0 1px 2px rgba(24,19,10,.06), 0 8px 24px -12px rgba(24,19,10,.18);
+    --serif: "Fraunces", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+    --sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#15130E; --surface:#201C15; --surface-2:#2A2519;
+      --ink:#F3EFE6; --ink-soft:#B8AF9E; --line:#3B3527;
+      --accent:#D9A83D; --accent-ink:#1B1509; --accent-soft:#3D3220;
+      --good:#3ED9A8; --good-soft:#17322A;
+      --warn:#4FA3F0; --warn-soft:#17293D;
+      --miss:#C9A257; --miss-soft:#332B18;
+      --shadow: 0 1px 2px rgba(0,0,0,.4), 0 12px 28px -14px rgba(0,0,0,.6);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#15130E; --surface:#201C15; --surface-2:#2A2519;
+    --ink:#F3EFE6; --ink-soft:#B8AF9E; --line:#3B3527;
+    --accent:#D9A83D; --accent-ink:#1B1509; --accent-soft:#3D3220;
+    --good:#3ED9A8; --good-soft:#17322A;
+    --warn:#4FA3F0; --warn-soft:#17293D;
+    --miss:#C9A257; --miss-soft:#332B18;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 12px 28px -14px rgba(0,0,0,.6);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:var(--sans);
+    font-feature-settings:"tnum" 1, "lnum" 1;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+    padding: 28px 20px 80px;
+  }
+  .wrap{max-width:1080px;margin:0 auto;}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between; gap:16px;
+    margin-bottom:28px; flex-wrap:wrap;
+  }
+  .brand{display:flex; align-items:center; gap:12px;}
+  .mark{
+    width:40px; height:40px; border-radius:11px;
+    background:var(--accent); color:var(--accent-ink);
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--serif); font-weight:620; font-size:19px;
+    flex:none;
+  }
+  .brand-text h1{
+    font-family:var(--serif); font-weight:520; font-size:19px; margin:0; line-height:1.15;
+  }
+  .brand-text p{margin:1px 0 0; font-size:12.5px; color:var(--ink-soft);}
+
+  .actions{display:flex; gap:8px; flex-wrap:wrap; align-items:center;}
+  .signed-in-chip{
+    font-size:12px; color:var(--ink-soft); background:var(--surface-2); border:1px solid var(--line);
+    border-radius:99px; padding:6px 12px; font-weight:600;
+  }
+  .btn{
+    font-family:var(--sans); font-size:13.5px; font-weight:600;
+    border-radius:9px; padding:9px 14px; cursor:pointer;
+    border:1px solid var(--line); background:var(--surface); color:var(--ink);
+    display:inline-flex; align-items:center; gap:7px;
+    transition:transform .12s ease, border-color .12s ease, opacity .12s ease;
+  }
+  .btn:hover{border-color:var(--accent);}
+  .btn:active{transform:translateY(1px);}
+  .btn-primary{background:var(--accent); color:var(--accent-ink); border-color:var(--accent);}
+  .btn-primary:hover{filter:brightness(1.05); border-color:var(--accent);}
+  .btn:disabled{opacity:.45; cursor:not-allowed; transform:none;}
+  #fileInput{display:none;}
+
+  /* ---------- empty state ---------- */
+  .empty-state{
+    background:var(--surface); border:1px dashed var(--line); border-radius:20px;
+    padding:64px 28px; text-align:center; color:var(--ink-soft);
+  }
+  .empty-state .icon{
+    width:52px; height:52px; border-radius:14px; background:var(--accent-soft); color:var(--accent);
+    display:flex; align-items:center; justify-content:center; margin:0 auto 16px;
+  }
+  .empty-state h2{font-family:var(--serif); font-weight:560; font-size:19px; color:var(--ink); margin:0 0 6px;}
+  .empty-state p{margin:0 auto 18px; max-width:420px; font-size:13.5px; line-height:1.6;}
+
+  /* ---------- hero / student card ---------- */
+  .hero{
+    background:var(--surface); border:1px solid var(--line); border-radius:20px;
+    box-shadow:var(--shadow);
+    padding:26px 26px; display:grid; grid-template-columns: auto 1fr auto; gap:28px;
+    align-items:center; margin-bottom:14px;
+  }
+  .ring-wrap{position:relative; width:132px; height:132px; flex:none;}
+  .ring-wrap svg{width:100%; height:100%; transform:rotate(-90deg);}
+  .ring-track{fill:none; stroke:var(--surface-2); stroke-width:11;}
+  .ring-fill{fill:none; stroke:var(--accent); stroke-width:11; stroke-linecap:round; transition:stroke-dashoffset .8s cubic-bezier(.4,0,.2,1);}
+  .ring-center{
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  }
+  .ring-center .num{font-family:var(--serif); font-size:30px; font-weight:560; line-height:1;}
+  .ring-center .lbl{font-size:11px; color:var(--ink-soft); margin-top:3px;}
+
+  .hero-mid h2{font-family:var(--serif); font-size:24px; font-weight:560; margin:0 0 3px;}
+  .hero-mid .sub{color:var(--ink-soft); font-size:13.5px; margin:0 0 14px;}
+  .hero-stats{display:flex; gap:22px; flex-wrap:wrap;}
+  .hstat .n{font-family:var(--serif); font-size:19px; font-weight:560;}
+  .hstat .l{font-size:11.5px; color:var(--ink-soft);}
+
+  .status-chip{
+    padding:7px 13px; border-radius:100px; font-size:12.5px; font-weight:600;
+    white-space:nowrap; align-self:start;
+  }
+  .status-COMPLETED{background:var(--good-soft); color:var(--good);}
+  .status-IN_PROGRESS{background:var(--warn-soft); color:var(--warn);}
+  .status-NOT_COMPLETED{background:var(--miss-soft); color:var(--miss);}
+
+  /* ---------- student detail chips ---------- */
+  .chip-row{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:26px;}
+  .chip{
+    background:var(--surface); border:1px solid var(--line); border-radius:10px;
+    padding:8px 13px; font-size:12px; color:var(--ink-soft); display:flex; gap:6px;
+  }
+  .chip b{color:var(--ink); font-weight:600;}
+
+  /* ---------- category grid ---------- */
+  .section-title{
+    font-family:var(--serif); font-size:15.5px; font-weight:560; margin: 6px 2px 12px;
+    color:var(--ink);
+  }
+  .grid{
+    display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; margin-bottom:30px;
+  }
+  @media (max-width:860px){ .grid{grid-template-columns:repeat(2,1fr);} }
+  @media (max-width:560px){ .grid{grid-template-columns:1fr;} .hero{grid-template-columns:1fr; text-align:center;} .hero-stats{justify-content:center;} .ring-wrap{margin:0 auto;} .chip-row{justify-content:center;} }
+
+  .cat-card{
+    background:var(--surface); border:1px solid var(--line); border-radius:16px;
+    padding:16px 16px 14px; box-shadow:var(--shadow);
+  }
+  .cat-head{display:flex; align-items:baseline; justify-content:space-between; gap:8px; margin-bottom:9px; cursor:pointer;}
+  .cat-name{font-weight:600; font-size:14.5px;}
+  .cat-frac{font-size:12.5px; color:var(--ink-soft); font-variant-numeric:tabular-nums;}
+  .bar-track{height:7px; border-radius:99px; background:var(--surface-2); overflow:hidden; margin-bottom:4px;}
+  .bar-fill{height:100%; border-radius:99px; background:var(--accent);}
+  .bar-fill.full{background:var(--good);}
+  .cat-toggle{font-size:11.5px; color:var(--ink-soft); margin-top:6px; display:flex; align-items:center; gap:4px;}
+  .chev{transition:transform .18s ease;}
+  .cat-card.open .chev{transform:rotate(180deg);}
+
+  .course-list{
+    list-style:none; margin:12px 0 0; padding:10px 0 0; border-top:1px solid var(--line);
+    display:none; flex-direction:column; gap:7px;
+  }
+  .cat-card.open .course-list{display:flex;}
+  .course-row{display:flex; align-items:center; gap:9px; font-size:12.8px;}
+  .dot{width:16px; height:16px; border-radius:50%; flex:none; display:flex; align-items:center; justify-content:center;}
+  .dot.done{background:var(--good-soft); color:var(--good);}
+  .dot.pending{background:var(--surface-2); color:var(--ink-soft); border:1px solid var(--line);}
+  .dot svg{width:10px; height:10px;}
+  .course-name{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--ink);}
+  .course-name.pending{color:var(--ink-soft);}
+  .course-meta{color:var(--ink-soft); font-size:11.5px; flex:none;}
+  .course-grade{font-weight:600; font-size:11.5px; flex:none; width:26px; text-align:right;}
+
+  /* ---------- remaining ---------- */
+  .remaining{
+    background:var(--surface); border:1px solid var(--line); border-radius:16px;
+    box-shadow:var(--shadow); padding:6px 4px 4px; margin-bottom:30px;
+  }
+  .rem-row{
+    display:grid; grid-template-columns: 1.6fr .6fr 1.6fr auto; gap:12px;
+    align-items:center; padding:13px 18px; border-bottom:1px solid var(--line); font-size:13px;
+  }
+  .rem-row:last-child{border-bottom:none;}
+  .rem-row .req{font-weight:600;}
+  .req-note{color:var(--accent); font-weight:500; font-size:11px; margin-top:3px; font-style:italic;}
+  .rem-row .credit-badge{
+    justify-self:start; background:var(--surface-2); color:var(--ink-soft);
+    padding:3px 9px; border-radius:99px; font-size:11.5px; font-variant-numeric:tabular-nums;
+  }
+  .rem-row .reason{color:var(--ink-soft);}
+  .offer-term{margin-top:3px; font-size:11.5px; font-weight:600; color:var(--warn);}
+  .offer-term.check{color:var(--ink-soft); font-weight:500; font-style:italic;}
+  .plan-check{display:flex; align-items:center; gap:6px; font-size:11.5px; color:var(--ink-soft); white-space:nowrap; cursor:pointer;}
+  .plan-check input{accent-color:var(--accent); width:14px; height:14px;}
+  @media (max-width:760px){ .rem-row{grid-template-columns:1fr; gap:4px;} .plan-check{justify-self:start;} }
+
+  .empty-note{padding:22px 18px; color:var(--ink-soft); font-size:13px; text-align:center;}
+
+  /* ---------- plan card ---------- */
+  .plan-card{
+    background:var(--surface); border:1px solid var(--line); border-radius:16px;
+    box-shadow:var(--shadow); padding:18px; margin-bottom:30px;
+  }
+  .plan-controls{display:flex; gap:18px; flex-wrap:wrap; margin-bottom:6px;}
+  .field{display:flex; flex-direction:column; gap:5px; font-size:12px; color:var(--ink-soft); font-weight:600;}
+  .field select, .field input{
+    font-family:var(--sans); font-size:13.5px; color:var(--ink);
+    background:var(--surface-2); border:1px solid var(--line); border-radius:9px;
+    padding:8px 11px; min-width:160px;
+  }
+  .plan-list{list-style:none; margin:14px 0 0; padding:12px 0 0; border-top:1px solid var(--line); display:flex; flex-direction:column; gap:8px;}
+  .plan-item{display:flex; align-items:center; gap:10px; font-size:13px;}
+  .plan-item .n{flex:1;}
+  .plan-item .c{color:var(--ink-soft); font-size:11.5px;}
+  .plan-item button{
+    border:none; background:none; color:var(--ink-soft); cursor:pointer; font-size:15px; line-height:1; padding:2px 4px;
+  }
+  .plan-item button:hover{color:var(--miss);}
+  .plan-item-input{flex-direction:column; align-items:stretch; gap:6px; background:var(--surface-2); border-radius:10px; padding:10px 12px;}
+  .plan-item-top{display:flex; align-items:center; gap:10px;}
+  .plan-item-fields{display:flex; gap:8px; flex-wrap:wrap;}
+  .plan-item-fields input, .plan-item-fields select{
+    flex:1; min-width:140px; font-family:var(--sans); font-size:12.5px; color:var(--ink);
+    background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:7px 10px;
+  }
+  .plan-total{
+    text-align:right; font-weight:600; font-size:13px; color:var(--ink);
+    padding:12px 4px 4px; border-top:1px solid var(--line); margin-top:8px;
+  }
+
+  /* ---------- transcript-download guide ---------- */
+  .guide-card{
+    background:var(--surface); border:1px solid var(--line); border-radius:18px;
+    box-shadow:var(--shadow); padding:22px 24px; margin-bottom:18px;
+  }
+  .guide-head{display:flex; gap:14px; align-items:flex-start; margin-bottom:14px;}
+  .guide-icon{
+    width:38px; height:38px; border-radius:11px; background:var(--accent-soft); color:var(--accent);
+    display:flex; align-items:center; justify-content:center; flex:none;
+  }
+  .guide-head h2{font-family:var(--serif); font-size:16.5px; font-weight:560; margin:0 0 4px;}
+  .guide-head p{margin:0; font-size:13px; color:var(--ink-soft); line-height:1.5;}
+  .guide-steps{margin:0 0 10px; padding-left:20px; font-size:13px; line-height:1.7; color:var(--ink);}
+  .guide-steps li{margin-bottom:4px;}
+  .guide-steps a{color:var(--accent); font-weight:600;}
+  .guide-note{margin:0; font-size:11.5px; color:var(--ink-soft); font-style:italic;}
+
+  /* ---------- verification step ---------- */
+  .verify-card{
+    background:var(--surface); border:1px solid var(--line); border-radius:20px;
+    box-shadow:var(--shadow); padding:28px; max-width:520px; margin:0 auto;
+  }
+  .verify-card h2{font-family:var(--serif); font-size:19px; font-weight:560; margin:0 0 6px; text-align:center;}
+  .verify-intro{margin:0 0 20px; font-size:13.5px; color:var(--ink-soft); text-align:center; line-height:1.6;}
+  .verify-fields{
+    display:flex; flex-direction:column; gap:10px; background:var(--surface-2);
+    border-radius:12px; padding:16px 18px; margin-bottom:18px;
+  }
+  .verify-field{display:flex; justify-content:space-between; gap:12px; font-size:14px;}
+  .verify-field .l{color:var(--ink-soft); font-weight:600;}
+  .verify-field .v{color:var(--ink); font-weight:700; font-family:var(--serif);}
+  .advisor-select{
+    font-family:var(--sans); font-size:13.5px; font-weight:600; color:var(--ink);
+    background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:6px 9px; max-width:60%;
+  }
+  .advisor-hint{font-size:11.5px; color:var(--ink-soft); margin:-4px 0 0; text-align:right;}
+  .verify-check{
+    display:flex; align-items:flex-start; gap:10px; font-size:13px; color:var(--ink);
+    line-height:1.5; margin-bottom:18px; cursor:pointer;
+  }
+  .verify-check input{accent-color:var(--accent); width:16px; height:16px; margin-top:1px; flex:none;}
+  .verify-sign{margin-bottom:22px;}
+  .verify-sign .field{display:flex; flex-direction:column; gap:6px; font-size:12px; color:var(--ink-soft); font-weight:600;}
+  .verify-sign input[type="file"]{
+    font-family:var(--sans); font-size:12.5px; color:var(--ink);
+    background:var(--surface-2); border:1px solid var(--line); border-radius:9px; padding:8px 10px;
+  }
+  .sign-tabs{display:flex; gap:6px; margin-bottom:10px;}
+  .sign-tab{
+    font-family:var(--sans); font-size:12.5px; font-weight:600; cursor:pointer;
+    padding:7px 13px; border-radius:8px; border:1px solid var(--line); background:var(--surface); color:var(--ink-soft);
+  }
+  .sign-tab.active{background:var(--accent); color:var(--accent-ink); border-color:var(--accent);}
+  #signatureCanvas{
+    width:100%; max-width:440px; height:140px; display:block; border-radius:10px;
+    border:1.5px dashed var(--line); background:var(--surface-2); touch-action:none; cursor:crosshair;
+  }
+  .sign-pad-actions{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:8px;}
+  .sign-hint{font-size:11.5px; color:var(--ink-soft);}
+  #signaturePreview{
+    margin-top:10px; max-height:70px; max-width:100%; border:1px solid var(--line); border-radius:8px;
+    background:var(--surface-2); padding:6px;
+  }
+  .verify-actions{display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;}
+
+  footer{
+    text-align:center; color:var(--ink-soft); font-size:12px; margin-top:30px; line-height:1.6;
+  }
+
+  #mainContent{display:none;}
+
+  .rem-row-mismatch{
+    background:#FDECEA; border-radius:8px; margin:4px 0;
+  }
+  :root[data-theme="dark"] .rem-row-mismatch{ background:#3A1512; }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]) .rem-row-mismatch{ background:#3A1512; }
+  }
+  .mismatch-reason{ color:#B3261E; font-weight:700; }
+  :root[data-theme="dark"] .mismatch-reason{ color:#F3B4AE; }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]) .mismatch-reason{ color:#F3B4AE; }
+  }
+
+  /* ---------- report preview modal ---------- */
+  .modal-backdrop{
+    position:fixed; inset:0; background:rgba(24,19,10,.55); z-index:100;
+    display:flex; align-items:center; justify-content:center; padding:24px;
+  }
+  .modal-card{
+    background:var(--surface); border-radius:18px; box-shadow:var(--shadow);
+    width:100%; max-width:760px; max-height:88vh; display:flex; flex-direction:column; overflow:hidden;
+  }
+  .modal-head{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    padding:18px 22px; border-bottom:1px solid var(--line); flex:none;
+  }
+  .modal-head h2{font-family:var(--serif); font-size:17px; font-weight:560; margin:0;}
+  .modal-close{
+    background:none; border:none; font-size:22px; line-height:1; color:var(--ink-soft); cursor:pointer; padding:2px 6px;
+  }
+  .modal-close:hover{color:var(--ink);}
+  .modal-body{padding:20px 22px; overflow-y:auto; flex:1;}
+  .modal-foot{
+    display:flex; justify-content:flex-end; gap:10px; padding:14px 22px;
+    border-top:1px solid var(--line); flex:none;
+  }
+
+  .pv-banner{
+    background:var(--accent); color:var(--accent-ink); border-radius:12px; padding:16px 18px; margin-bottom:16px;
+  }
+  .pv-banner .t{font-family:var(--serif); font-weight:560; font-size:16px; margin:0 0 3px;}
+  .pv-banner .s{font-size:12px; opacity:.9; margin:0;}
+  .pv-section-title{
+    font-weight:700; font-size:12px; letter-spacing:.03em; text-transform:uppercase;
+    color:var(--ink-soft); margin:20px 0 8px;
+  }
+  .pv-info-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px 20px; font-size:13px; margin-bottom:6px;}
+  .pv-info-grid .l{color:var(--ink-soft); font-weight:600; display:inline-block; min-width:110px;}
+  .pv-cat{margin-bottom:14px;}
+  .pv-cat-head{display:flex; justify-content:space-between; font-weight:600; font-size:13px; margin-bottom:6px;}
+  .pv-table{width:100%; border-collapse:collapse; font-size:12px;}
+  .pv-table th{
+    text-align:left; background:var(--surface-2); color:var(--ink-soft); font-weight:600;
+    padding:6px 8px; border-bottom:1px solid var(--line);
+  }
+  .pv-table td{padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top;}
+  .pv-table tr:last-child td{border-bottom:none;}
+  .pv-status-done{color:var(--good); font-weight:600;}
+  .pv-status-pending{color:var(--ink-soft);}
+  .pv-note{font-size:10.5px; color:var(--ink-soft); font-style:italic;}
+  .pv-sig-box{
+    border:1px dashed var(--line); border-radius:10px; padding:12px; margin-top:6px;
+    display:flex; align-items:center; gap:14px; font-size:12.5px; color:var(--ink-soft);
+  }
+  .pv-sig-box img{max-height:50px; border-radius:6px; background:var(--surface-2); padding:4px;}
+  .pv-total-row{font-weight:700; text-align:right; padding-top:8px; font-size:13px;}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="brand">
+      <div class="mark">C</div>
+      <div class="brand-text">
+        <h1>BAScii Curriculum Check</h1>
+        <p>Chulalongkorn School of Integrated Innovation</p>
+      </div>
+    </div>
+    <div class="actions" id="topActions">
+      <button class="btn btn-primary" id="uploadBtn">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+        Upload transcript (PDF or .xlsx)
+      </button>
+      <input type="file" id="fileInput" accept=".xlsx,.xls,.pdf">
+      <button class="btn" id="previewBtn" disabled>Preview report</button>
+      <button class="btn" id="downloadXlsxBtn" disabled>Download .xlsx</button>
+    </div>
+  </div>
+
+  <div class="guide-card" id="guideCard">
+    <div class="guide-head">
+      <div class="guide-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      </div>
+      <div>
+        <h2>Step 1 — Get your transcript from CU Registration</h2>
+        <p>Download your official Grade Report (PDF) from the university registration system, then upload it below.</p>
+      </div>
+    </div>
+    <ol class="guide-steps">
+      <li>Go to <a href="https://www2.reg.chula.ac.th/" target="_blank" rel="noopener">www2.reg.chula.ac.th</a> and log in with your Student ID and CU-NET password.</li>
+      <li>Open the menu <b>"ผลการศึกษา"</b> (Unofficial Transcript).</li>
+      <li>Fill in your Student ID and click <b>"ค้นหา"</b> (Search).</li>
+      <li>Click <b>"Print All Grade Report"</b> and save it as a PDF.</li>
+      <li>Come back here and upload that PDF using the button in the top right.</li>
+    </ol>
+    <p class="guide-note">If your version of the system shows slightly different wording, look for "ผลการศึกษา" / "Unofficial Transcript" and a "Print All Grade Report" option.</p>
+  </div>
+
+  <div class="empty-state" id="emptyState">
+    <div class="icon">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
+    </div>
+    <h2>No transcript loaded yet</h2>
+    <p>Upload a student's transcript (PDF) or a filled BAScii checklist workbook to see their curriculum status here.</p>
+  </div>
+
+  <div class="verify-card" id="verifyState" style="display:none;">
+    <h2>Step 2 — Verify your information</h2>
+    <p class="verify-intro">Before viewing your curriculum check, please confirm this is really your own transcript.</p>
+    <div class="verify-fields">
+      <div class="verify-field"><span class="l">Student ID</span><span class="v" id="verifyId">—</span></div>
+      <div class="verify-field"><span class="l">Name</span><span class="v" id="verifyName">—</span></div>
+      <div class="verify-field" id="verifyAdvisorRow"><span class="l">Academic Advisor</span><select id="verifyAdvisor" class="advisor-select"><option value="">— Select your advisor —</option></select></div>
+      <div class="advisor-hint" id="verifyAdvisorHint"></div>
+    </div>
+    <label class="verify-check">
+      <input type="checkbox" id="verifyCheckbox">
+      I have checked and confirm that the Student ID, Name and Academic Advisor above are correct.
+    </label>
+    <div class="verify-sign">
+      <div class="sign-tabs">
+        <button type="button" class="sign-tab active" id="tabDraw">Draw signature</button>
+        <button type="button" class="sign-tab" id="tabUpload">Upload image</button>
+      </div>
+
+      <div id="drawPane">
+        <canvas id="signatureCanvas" width="440" height="140"></canvas>
+        <div class="sign-pad-actions">
+          <span class="sign-hint">Sign with your mouse, finger, or stylus.</span>
+          <button type="button" class="btn" id="clearSignatureBtn">Clear</button>
+        </div>
+      </div>
+
+      <div id="uploadPane" style="display:none;">
+        <label class="field">Upload your signature (image file)
+          <input type="file" id="signatureInput" accept="image/*">
+        </label>
+        <img id="signaturePreview" style="display:none;" alt="Signature preview">
+      </div>
+    </div>
+    <div class="verify-actions">
+      <button class="btn" id="verifyCancelBtn">Cancel — upload a different file</button>
+      <button class="btn btn-primary" id="verifyConfirmBtn" disabled>Confirm &amp; continue</button>
+    </div>
+  </div>
+
+  <div id="mainContent">
+    <div class="hero" id="heroCard"></div>
+    <div class="chip-row" id="chipRow"></div>
+
+    <div class="section-title">Requirement categories</div>
+    <div class="grid" id="catGrid"></div>
+
+    <div class="section-title">Remaining requirements</div>
+    <div class="remaining" id="remainingList"></div>
+
+    <div class="section-title">Plan for upcoming term</div>
+    <div class="plan-card">
+      <div class="plan-controls">
+        <label class="field">Semester
+          <select id="semSelect">
+            <option value="1">Semester 1</option>
+            <option value="2">Semester 2</option>
+            <option value="3">Summer / Other</option>
+          </select>
+        </label>
+        <label class="field">Academic year
+          <input type="number" id="yearInput" placeholder="e.g. 2026" min="2020" max="2100">
+        </label>
+      </div>
+      <ul class="plan-list" id="planList"></ul>
+      <div id="planTotal" class="plan-total"></div>
+    </div>
+
+    <footer>
+      Generated from the official BAScii curriculum checklist template.
+      Every completed item is traced to a course code on the uploaded record —
+      nothing here is inferred from a course name alone.
+      <div id="fileNote" style="margin-top:6px;"></div>
+    </footer>
+  </div>
+
+</div>
+
+<div class="modal-backdrop" id="previewBackdrop" style="display:none;">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2>Report Preview</h2>
+      <button class="modal-close" id="previewCloseBtn" aria-label="Close">&times;</button>
+    </div>
+    <div class="modal-body" id="previewBody"></div>
+    <div class="modal-foot">
+      <button class="btn" id="previewCloseBtn2">Close</button>
+      <button class="btn btn-primary" id="previewDownloadBtn">Download .xlsx</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------------------------------------------------------------
+   State
+--------------------------------------------------------------- */
+let currentData = null;
+
+const SPECIALIZATION_COURSES = [
+  { code:"CMM", name:"Commercialization and Market Management", instructor:"Dr. Philip C." },
+  { code:"MDE", name:"Marketing in a Digital Era", instructor:"Dr. Philip C." },
+  { code:"PD",  name:"Process Dynamics", instructor:"Asst. Prof. Wichinpong S." },
+  { code:"SS",  name:"Service Science", instructor:"Asst. Prof. Wichinpong S." },
+  { code:"SCS", name:"Supply Chain Strategy", instructor:"Asst. Prof. Wichinpong S." },
+  { code:"OI",  name:"Operating Innovation", instructor:"Asst. Prof. Wichinpong S." },
+  { code:"VC",  name:"Venture Capital", instructor:"Asst. Prof. Francis K." },
+  { code:"IDS", name:"Innovation Design & Strategy", instructor:"Asst. Prof. Francis K." },
+  { code:"OIV", name:"Open Innovation for New Ventures", instructor:"Assoc. Prof. Jose C." },
+  { code:"DSD", name:"Digital Strategy and Digital Business Models", instructor:"Assoc. Prof. Jose C." },
+  { code:"SFE", name:"Small Family Enterprises", instructor:"Assoc. Prof. George T." },
+  { code:"BE",  name:"Business Ethics in the AI Era", instructor:"Prof. Patrick OS." },
+  { code:"DTM", name:"Design Thinking and Innovation Management", instructor:"Nathan P." },
+  { code:"FTE", name:"Fintech for Entrepreneurs", instructor:"Assoc. Prof. Anh N." },
+  { code:"CIB", name:"Circular Innovation and Business Model Design", instructor:"Assoc. Prof. Jose C." },
+];
+let planState = { semester: "1", year: "", items: [] };
+
+// Academic advisors (names only; no student data is stored in this page).
+// The advisor is read from the uploaded file when the name appears in it;
+// otherwise the student selects it before confirming.
+const ADVISORS = [
+  "Dr. Christopher Dixon",
+  "Dr. Francis Kim",
+  "Dr. Jing Tang",
+  "Dr. John Loewen",
+  "Dr. Jose Christian",
+  "Dr. Marko Niinimaki",
+  "Dr. Maxime Herve",
+  "Dr. Narongthat Thanyawet",
+  "Dr. Ning Li",
+  "Dr. Poomjai Nacaskul",
+  "Dr. Ronnakorn Vaiyavuth",
+  "Dr. Sawaros Thanapornsangsuth",
+  "Dr. Sebastien Bertin-Maghit",
+  "Dr. Warinya Chemnasiri",
+  "Prof. Agachai Sumalee",
+];
+function advisorParts(n){
+  const w = n.replace(/^(Assoc\.\s*Prof\.|Asst\.\s*Prof\.|Prof\.|Dr\.)\s*/i, "").trim().split(/\s+/);
+  return { first: w[0], last: w[w.length - 1] };
+}
+function findAdvisorInText(text){
+  const t = (text || "").toLowerCase();
+  const hits = ADVISORS.filter(n => { const p = advisorParts(n); return t.includes(p.first.toLowerCase()) && t.includes(p.last.toLowerCase()); });
+  return hits.length === 1 ? hits[0] : "";
+}
+
+
+function c(code,name,credit,grade,done){ return {code,name,credit,grade,done}; }
+
+/* ---------------------------------------------------------------
+   Master curriculum template — Revised Curriculum 2024 (ID 67 onwards)
+   Used to auto-allocate a raw PDF transcript against real requirement slots.
+--------------------------------------------------------------- */
+const PASSING_GRADES = new Set(["A","B+","B","C+","C","D+","D","S"]);
+function fixed(code,name,credit,fallbackRule,note){ return {type:"fixed", code, name, credit, fallbackRule, note}; }
+function open(label,credit,rule,note){ return {type:"open", label, credit, rule, note}; }
+function choice(codes,name,credit,fallbackRule,note){ return {type:"choice", codes, name, credit, fallbackRule, note}; }
+const isSpecCode = code => /^560[4-7]/.test(code);
+const isBAScode = code => /^56/.test(code);
+// Language (Gen-Lang) courses: 222XXXX, plus 2232107 GERMAN I and 2236103 RUS LANG CULT
+// (rule confirmed 4 Dec 2026). They fill only the Foreign language slot. Any extra language
+// course goes to Free Elective (or Free Elective Extra), never to a Gen-Ed elective slot.
+const LANG_EXTRA_CODES = ["2232107","2236103"];
+const isLangCode = code => /^222/.test(code) || LANG_EXTRA_CODES.includes(code);
+const isGenEdCode = code => /^5600/.test(code);
+// Gen-Ed elective accepts BAScii GenEd (5600-prefix) courses, or genuine
+// outside-CU courses (anything NOT in the 56xxxxx BAScii range at all).
+// Other 56xxxxx codes not already claimed by a more specific requirement
+// (e.g. a stray 5608xxx) fall through to Free Elective instead.
+// Language (Gen-Lang) courses are excluded: they cannot replace a Gen-Ed course.
+const isGenEdOrAny = code => !isLangCode(code) && (/^5600/.test(code) || !/^56/.test(code));
+// General Education elective slots accept BAScii GenEd (5600-prefix) courses, or
+// any other course code not already claimed by a more specific requirement.
+const SU_GRADING_NOTE = "Only register for section 71 onward, Gen-Ed elective courses are graded S/U per university regulation.";
+
+// Official 2019 → Revised 2024 course equivalencies (used only as a fallback,
+// when the original 2019 course itself is not found on the transcript — these
+// 2019 courses are no longer offered so students take the 2024 replacement).
+const eq = (code) => (c) => c === code;
+const eqAny = (codes) => (c) => codes.includes(c);
+function eqNote(oldCode, newCode, newName){
+  return `If ${oldCode} is no longer offered, the equivalency course substitute is ${newCode} (${newName}) under the 2024 curriculum — students still register under ${oldCode}, it will not appear as ${newCode} under 2024 curriculum on the transcript.`;
+}
+function eqNoteAny(oldCode, options){
+  const list = options.map(o=>`${o.code} (${o.name})`).join(" / ");
+  return `If ${oldCode} is no longer offered, the equivalency course substitute is one of ${list} under the 2024 curriculum — students still register under ${oldCode}, it will not appear as one of those course IDs under 2024 curriculum on the transcript.`;
+}
+function eqNoteModules(oldCode, condition){
+  return `If ${oldCode} is no longer offered, the equivalency course substitute is 5601204 / 5601205 / 5601206 (Advanced Business I/II/III) under the 2024 curriculum, provided ${condition} — students still register under ${oldCode}, it will not appear as one of those course IDs under 2024 curriculum on the transcript.`;
+}
+
+const MASTER_2024 = [
+  { name:"Transdisciplinary", required:9, slots:[
+    fixed("5600121","EngiLogic: Engineering Concept to Application",3),
+    fixed("5600122","The Science of Life: Physics, Chemistry, Biology and Medical Tech",3),
+    fixed("5600123","Anatomy of Global Economy",3),
+  ]},
+  { name:"Core Business", required:18, slots:[
+    fixed("5601104","Entrepreneurship Science and Behavior",3),
+    fixed("5601105","Essentials of Accounting and Finance - Cashflow in the Digital Age",3),
+    fixed("5601203","Value Chain Excellence and Project Management",3),
+    fixed("5601204","Advanced Business I",3),
+    fixed("5601205","Advanced Business II",3),
+    fixed("5601206","Advanced Business III",3),
+  ]},
+  { name:"Core Technology", required:18, slots:[
+    fixed("5602104","Entrepreneurial Math: From Business to AI",3),
+    fixed("5602105","Coding for Entrepreneurs: A Starter Guide",3),
+    fixed("5602106","Data-Driven Entrepreneurship: Probability, Statistics, and Analytics",3),
+    fixed("5602107","Data Ecosystems and Algorithmic Thinking",3),
+    fixed("5602203","Generative AI Literacy and Applications",3),
+    fixed("5602204","Connected World: IoT, Networking and Automation",3),
+  ]},
+  { name:"Core Project", required:20, slots:[
+    fixed("5603103","Startup Essentials for Entrepreneurs",2),
+    fixed("5603104","Project Seed",2),
+    fixed("5603203","Design-Build Project I",2),
+    fixed("5603204","Design-Build Project II",2),
+    fixed("5603303","Production and Entrepreneurization I",2),
+    fixed("5603304","Production and Entrepreneurization II",2),
+    fixed("5603403","Capstone Project I",4),
+    fixed("5603404","Capstone Project II",4),
+  ]},
+  { name:"Specialization", required:24, slots:[
+    open("Specialization elective",3,isSpecCode), open("Specialization elective",3,isSpecCode),
+    open("Specialization elective",3,isSpecCode), open("Specialization elective",3,isSpecCode),
+    open("Specialization elective",3,isSpecCode), open("Specialization elective",3,isSpecCode),
+    open("Specialization elective",3,isSpecCode), open("Specialization elective",3,isSpecCode),
+  ]},
+  { name:"Practice", required:7, slots:[
+    fixed("5608321","International Field Study I",3),
+    fixed("5608322","International Field Study II",3),
+    fixed("5608331","Seminar in Integrated Innovation I",1),
+  ]},
+  { name:"General Education", required:24, slots:[
+    fixed("5536121","English Technical Writing for Innovators",3),
+    open("Foreign language (not mother tongue)",3, isLangCode),
+    fixed("5600124","The Worldview Lens: Ideas, History and Geopolitics",3),
+    fixed("5600125","Form and Function: Exploring Aesthetics, Architecture, and Industrial Design",3),
+    open("Gen-Ed elective",3, isGenEdOrAny, SU_GRADING_NOTE), open("Gen-Ed elective",3, isGenEdOrAny, SU_GRADING_NOTE),
+    open("Gen-Ed elective",3, isGenEdOrAny, SU_GRADING_NOTE), open("Gen-Ed elective",3, isGenEdOrAny, SU_GRADING_NOTE),
+  ]},
+  { name:"Free Elective", required:6, slots:[
+    open("Free elective",3, isBAScode), open("Free elective",3, isBAScode),
+  ]},
+];
+
+// Curriculum for students with ID starting 66 (pre-2024 structure)
+const MASTER_ID66 = [
+  { name:"Core Business", required:18, slots:[
+    fixed("5601101","Entrepreneurship Management and Social Enterprise",3, undefined,
+      eqNote("5601101","5601104","Entrepreneurship Science and Behavior")),
+    fixed("5601102","Financial and Accounting Management for Technology Business",3, undefined,
+      eqNote("5601102","5601105","Essentials of Accounting and Finance - Cashflow in the Digital Age")),
+    fixed("5601103","Marketing, Branding Sales Velocity",3, undefined,
+      eqNoteModules("5601103", "the modules taken are 2 Marketing modules (Commercialization and Market Management, Marketing in a Digital Era) or 1 Marketing module + 1 Service Science module")),
+    fixed("5601201","Technology Innovation Management",3, undefined,
+      eqNoteModules("5601201", "the modules taken are any 2 Advanced Business modules")),
+    fixed("5601202","Digital Operation Management",3, undefined,
+      eqNoteModules("5601202", "the modules taken are 2 modules taught by Asst. Prof. Wichinpong S. (Process Dynamics, Service Science, Supply Chain Strategy, or Operating Innovation)")),
+    fixed("5601301","Business Modeling and Digital Transformation",3, undefined,
+      eqNoteModules("5601301", "the modules taken are any 2 Advanced Business modules")),
+  ]},
+  { name:"Core Technology", required:18, slots:[
+    fixed("5602101","Mathematics for Applied Digital Intelligence",3, undefined,
+      eqNote("5602101","5602104","Entrepreneurial Math: From Business to AI")),
+    fixed("5602102","Computer Programming",3, undefined,
+      eqNote("5602102","5602105","Coding for Entrepreneurs: A Starter Guide")),
+    fixed("5602103","Introduction Multi-Media and Computer Networking",3, undefined,
+      eqNote("5602103","5607211","Cybersecurity in Action: White Hat vs. Black Hat")),
+    fixed("5602201","Data Structure and Algorithm",3, undefined,
+      eqNote("5602201","5602107","Data Ecosystems and Algorithmic Thinking")),
+    fixed("5602202","Cognitive Human Factor in Design",3, undefined,
+      eqNote("5602202","5606309","Learning about Learning")),
+    fixed("5602301","Applied Artificial Intelligence",3, undefined,
+      eqNote("5602301","5602203","Generative AI Literacy and Applications")),
+  ]},
+  { name:"Core Project", required:30, slots:[
+    fixed("5603101","Project Seed I",3, undefined, eqNote("5603101","5603103","Startup Essential for Entrepreneurs")),
+    fixed("5603102","Project Seed II",3, undefined, eqNote("5603102","5603104","Project Seed")),
+    fixed("5603201","Design-Build Project I",3, undefined, eqNote("5603201","5603203","Design-Build Project I")),
+    fixed("5603202","Design-Build Project II",3, undefined, eqNote("5603202","5603204","Design-Build Project II")),
+    fixed("5603301","Production and Entrepreneurization I",3, undefined, eqNote("5603301","5603303","Production and Entrepreneurization I")),
+    fixed("5603302","Production and Entrepreneurization II",3, undefined, eqNote("5603302","5603304","Production and Entrepreneurization II")),
+    fixed("5603401","Senior Project I",6, undefined, eqNote("5603401","5603403","Capstone Project I")),
+    fixed("5603402","Senior Project II",6, undefined, eqNote("5603402","5603404","Capstone Project II")),
+  ]},
+  { name:"Specialization", required:18, slots:[
+    open("Specialization elective",3, isSpecCode), open("Specialization elective",3, isSpecCode),
+    open("Specialization elective",3, isSpecCode), open("Specialization elective",3, isSpecCode),
+    open("Specialization elective",3, isSpecCode), open("Specialization elective",3, isSpecCode),
+  ]},
+  { name:"Practice", required:6, slots:[
+    fixed("5608321","International Field Study I",3),
+    fixed("5608322","International Field Study II",3),
+  ]},
+  { name:"General Education", required:30, slots:[
+    fixed("5536121","English Technical Writing for Innovators",3),
+    open("Foreign language (not mother tongue)",3, isLangCode),
+    fixed("0201173","Rethinking Justice for Innovators",3, eq("5606308")),
+    fixed("5695102","Professional Communication Skills for Innovators",3, eq("5600187")),
+    choice(["5695101","5698101"],"Design and Development of Product Prototype / Emerging Technologies for Lifelong Learning (choose 1)",3, eq("5600125")),
+    open("Gen-Ed elective",3, isGenEdOrAny, SU_GRADING_NOTE), open("Gen-Ed elective",3, isGenEdOrAny, SU_GRADING_NOTE), open("Gen-Ed elective",3, isGenEdOrAny, SU_GRADING_NOTE),
+    open("Gen-Ed elective",3, isGenEdOrAny, SU_GRADING_NOTE), open("Gen-Ed elective",3, isGenEdOrAny, SU_GRADING_NOTE),
+  ]},
+  { name:"Free Elective", required:6, slots:[
+    open("Free elective",3, ()=>true), open("Free elective",3, ()=>true),
+  ]},
+];
+
+// Curriculum for students with ID starting 65 (same core structure as ID 66, but
+// General Education has one extra required course and one fewer open Gen-Ed slot)
+const MASTER_ID65 = [
+  MASTER_ID66[0], // Core Business
+  MASTER_ID66[1], // Core Technology
+  MASTER_ID66[2], // Core Project
+  MASTER_ID66[3], // Specialization
+  MASTER_ID66[4], // Practice
+  { name:"General Education", required:30, slots:[
+    fixed("5536121","English Technical Writing for Innovators",3),
+    open("Foreign language (not mother tongue)",3, isLangCode),
+    fixed("0201173","Rethinking Justice for Innovators",3, eq("5606308")),
+    fixed("5695102","Professional Communication Skills for Innovators",3, eq("5600187")),
+    fixed("5600190","Numerical Methods for Innovators",3, undefined,
+      "If 5600190 is not offered this term, the designated substitute is 5602106 (Data-Driven Entrepreneurship: Probability, Statistics, and Analytics) — students still register under 5600190, it will not appear as 5602106 on the transcript."),
+    choice(["5695101","5698101"],"Design and Development of Product Prototype / Emerging Technologies for Lifelong Learning (choose 1)",3, eq("5600125")),
+    open("Gen-Ed elective (Humanity required)",3, isGenEdOrAny), open("Gen-Ed elective",3, isGenEdOrAny),
+    open("Gen-Ed elective",3, isGenEdOrAny), open("Gen-Ed elective",3, isGenEdOrAny),
+  ]},
+  MASTER_ID66[6], // Free Elective
+];
+
+// Mandatory course codes exclusive to one curriculum. A student whose
+// transcript shows one of these, but whose own curriculum is the other one,
+// has registered for a course outside their curriculum — this is flagged
+// separately rather than silently absorbed into a generic elective slot.
+const CURRICULUM_2019_ONLY_CODES = [
+  "5601101","5601102","5601103","5601201","5601202","5601301",
+  "5602101","5602102","5602103","5602201","5602202","5602301",
+  "5603101","5603102","5603201","5603202","5603301","5603302","5603401","5603402",
+  "0201173","5695102","5695101","5600190",
+];
+const CURRICULUM_2024_ONLY_CODES = ["5600121","5600122","5600123","5608331"];
+
+function mismatchCodesFor(master){
+  if(master === MASTER_2024) return CURRICULUM_2019_ONLY_CODES;
+  if(master === MASTER_ID65 || master === MASTER_ID66) return CURRICULUM_2024_ONLY_CODES;
+  return [];
+}
+
+function allocateTranscript(transcriptRows, master){
+  master = master || MASTER_2024;
+  const passedAll = transcriptRows.filter(r => PASSING_GRADES.has((r.grade||"").toUpperCase()));
+  const mismatchCodes = mismatchCodesFor(master);
+  const otherCurriculumLabel = (master === MASTER_2024) ? "Curriculum 2019" : "Revised Curriculum 2024";
+  const allMismatched = passedAll.filter(r => mismatchCodes.includes(r.code));
+  // Wrong-curriculum but still-official (56xxxxx) courses count toward Free Elective;
+  // anything else counts toward Gen-Ed elective.
+  const freeElectiveMismatched = allMismatched.filter(r => /^56/.test(r.code));
+  const genEdMismatched = allMismatched.filter(r => !/^56/.test(r.code));
+  const mismatched = [];
+  const passed = passedAll.filter(r => !mismatchCodes.includes(r.code));
+  const used = new Set();
+  const categories = master.map(cat => ({ name: cat.name, required: cat.required, courses: [] }));
+
+  // Pass 1 — fixed and choice slots (exact code match)
+  const pendingFallback = [];
+  // Grade of the latest attempt (F, W, U, I...) for a required course with no passing attempt.
+  const lastAttempt = codes => {
+    const tries = transcriptRows.filter(r => codes.includes(r.code));
+    return tries.length ? (tries[tries.length - 1].grade || "").toUpperCase() : null;
+  };
+  master.forEach((cat, ci) => {
+    cat.slots.forEach(slot => {
+      if(slot.type === "fixed"){
+        const hit = passed.find(r => r.code === slot.code && !used.has(r.code));
+        if(hit){
+          used.add(hit.code);
+          categories[ci].courses.push({ code: slot.code, name: hit.name || slot.name, credit: slot.credit, grade: hit.grade, done: true });
+        } else {
+          const courseObj = { code: slot.code, name: slot.name, credit: slot.credit, grade: null, done: false, note: slot.note, attemptGrade: lastAttempt([slot.code]) };
+          categories[ci].courses.push(courseObj);
+          if(slot.fallbackRule) pendingFallback.push({ slot, courseObj });
+        }
+      } else if(slot.type === "choice"){
+        const hit = passed.find(r => slot.codes.includes(r.code) && !used.has(r.code));
+        if(hit){
+          used.add(hit.code);
+          categories[ci].courses.push({ code: hit.code, name: hit.name || slot.name, credit: slot.credit, grade: hit.grade, done: true });
+        } else {
+          const courseObj = { code: slot.codes.join(" / "), name: slot.name, credit: slot.credit, grade: null, done: false, note: slot.note, attemptGrade: lastAttempt(slot.codes) };
+          categories[ci].courses.push(courseObj);
+          if(slot.fallbackRule) pendingFallback.push({ slot, courseObj });
+        }
+      }
+    });
+  });
+
+  // Pass 1b — substitute courses for fixed/choice slots that allow a fallback
+  // (e.g. any course still missing after an exact match attempt)
+  pendingFallback.forEach(({ slot, courseObj }) => {
+    const hit = passed.find(r => !used.has(r.code) && slot.fallbackRule(r.code));
+    if(hit){
+      used.add(hit.code);
+      courseObj.code = hit.code;
+      courseObj.name = hit.name + " (substitute — verify)";
+      courseObj.grade = hit.grade;
+      courseObj.done = true;
+    }
+  });
+
+  // Pass 2 — foreign language is its own single-match requirement, handled
+  // before the cascade below (it isn't part of the Specialization → General
+  // Education → Free Elective priority chain).
+  master.forEach((cat, ci) => {
+    cat.slots.forEach(slot => {
+      if(slot.type !== "open" || !(slot.label && slot.label.startsWith("Foreign language"))) return;
+      const hit = passed.find(r => !used.has(r.code) && slot.rule(r.code));
+      if(hit){
+        used.add(hit.code);
+        categories[ci].courses.push({ code: hit.code, name: hit.name + " (auto-matched — verify)", credit: slot.credit, grade: hit.grade, done: true, note: slot.note });
+      } else {
+        categories[ci].courses.push({ code: null, name: slot.label, credit: slot.credit, grade: null, done: false, note: slot.note });
+      }
+    });
+  });
+
+  // Pass 3 — cascading priority allocation: Specialization → General
+  // Education → Free Elective. Each category consumes every eligible course
+  // it can use, up to its own requirement, before any surplus is handed down
+  // to the next category in the chain. A course is never left uncounted:
+  // truly excess credit beyond Free Elective's own requirement becomes a
+  // separate "Free Elective Extra" category.
+  function fillFromPool(catName, pool){
+    const cat = categories.find(c => c.name === catName);
+    const origCat = master.find(c => c.name === catName);
+    const cascadeSlots = origCat.slots.filter(s => s.type === "open" && !(s.label && s.label.startsWith("Foreign language")));
+    const requiredCredits = cascadeSlots.reduce((a,s)=>a+s.credit, 0);
+    let running = 0;
+    let matchedCount = 0;
+    const overflow = [];
+    pool.forEach(r=>{
+      if(running + r.credit <= requiredCredits){
+        running += r.credit;
+        matchedCount++;
+        cat.courses.push({ code: r.code, name: r.displayName || (r.name + " (auto-matched — verify)"), credit: r.credit, grade: r.grade, done: true });
+      } else {
+        overflow.push(r);
+      }
+    });
+    for(let i = matchedCount; i < cascadeSlots.length; i++){
+      const slot = cascadeSlots[i];
+      cat.courses.push({ code: null, name: slot.label, credit: slot.credit, grade: null, done: false, note: slot.note });
+    }
+    return overflow;
+  }
+
+  // Specialization (5604xxx–5607xxx)
+  const specPool = passed.filter(r => !used.has(r.code) && isSpecCode(r.code));
+  specPool.forEach(r => used.add(r.code));
+  const specOverflow = fillFromPool("Specialization", specPool);
+
+  // General Education, open elective portion — 5600xxx / other designated
+  // BAScii Gen-Ed courses, plus wrong-curriculum non-56xxxxx courses
+  const genEdPoolRaw = passed.filter(r => !used.has(r.code) && isGenEdOrAny(r.code));
+  genEdPoolRaw.forEach(r => used.add(r.code));
+  const genEdMismatchedLabeled = genEdMismatched.map(r => ({ ...r, displayName: `${r.name} (${otherCurriculumLabel})` }));
+  genEdMismatchedLabeled.forEach(r => used.add(r.code));
+  const genEdPool = [...genEdPoolRaw, ...genEdMismatchedLabeled];
+  const genEdOverflow = fillFromPool("General Education", genEdPool);
+
+  // Free Elective — cascade overflow from the two categories above, then
+  // anything else still unclaimed, then wrong-curriculum 56xxxxx courses
+  const remainingUnclaimed = passed.filter(r => !used.has(r.code));
+  remainingUnclaimed.forEach(r => used.add(r.code));
+  const freeElectiveMismatchedLabeled = freeElectiveMismatched.map(r => ({ ...r, displayName: `${r.name} (${otherCurriculumLabel})` }));
+  freeElectiveMismatchedLabeled.forEach(r => used.add(r.code));
+  const freeElectivePool = [...specOverflow, ...genEdOverflow, ...remainingUnclaimed, ...freeElectiveMismatchedLabeled];
+  const freeElectiveOverflow = fillFromPool("Free Elective", freeElectivePool);
+
+  if(freeElectiveOverflow.length){
+    categories.push({
+      name: "Free Elective Extra",
+      required: 0,
+      courses: freeElectiveOverflow.map(r => ({ code: r.code, name: r.displayName || (r.name + " (auto-matched — verify)"), credit: r.credit, grade: r.grade, done: true }))
+    });
+  }
+
+  const leftover = passed.filter(r => !used.has(r.code));
+  return { categories, leftover, mismatched };
+}
+
+/* ---------------------------------------------------------------
+   Totals / status helpers
+--------------------------------------------------------------- */
+function computeTotals(data){
+  let required = 0, completed = 0, completedCourses = 0, totalCourses = 0;
+  data.categories.forEach(cat=>{
+    required += cat.required;
+    let catCompleted = 0;
+    cat.courses.forEach(cr=>{
+      totalCourses++;
+      if(cr.done){ catCompleted += cr.credit; completedCourses++; }
+    });
+    // A category's surplus credits (e.g. extra Free Elective courses) count
+    // toward that category only — they never spill over to mask a shortfall
+    // in a different category when summing the overall total.
+    completed += Math.min(catCompleted, cat.required);
+  });
+  return {required, completed, completedCourses, totalCourses, remaining: required - completed};
+}
+function overallStatus(t){
+  if(t.completed >= t.required) return "COMPLETED";
+  if(t.completed > 0) return "IN_PROGRESS";
+  return "NOT_COMPLETED";
+}
+function statusLabel(s){
+  return s === "COMPLETED" ? "Completed" : s === "IN_PROGRESS" ? "In progress" : "Not completed";
+}
+function checkIcon(){
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>`;
+}
+
+/* ---------------------------------------------------------------
+   Rendering
+--------------------------------------------------------------- */
+function renderHero(data){
+  const t = computeTotals(data);
+  const pct = Math.min(100, Math.round((t.completed / t.required) * 100));
+  const R = 54, C = 2*Math.PI*R;
+  const offset = C - (pct/100)*C;
+  const status = overallStatus(t);
+
+  document.getElementById("heroCard").innerHTML = `
+    <div class="ring-wrap">
+      <svg viewBox="0 0 132 132">
+        <circle class="ring-track" cx="66" cy="66" r="${R}"></circle>
+        <circle class="ring-fill" cx="66" cy="66" r="${R}"
+          stroke-dasharray="${C}" stroke-dashoffset="${C}"></circle>
+      </svg>
+      <div class="ring-center">
+        <div class="num">${pct}%</div>
+        <div class="lbl">${t.completed} / ${t.required} cr</div>
+      </div>
+    </div>
+    <div class="hero-mid">
+      <h2>${data.student.name || "Uploaded student"}</h2>
+      <p class="sub">ID ${data.student.id || "—"} &nbsp;·&nbsp; ${data.student.curriculum || "Curriculum not specified"}</p>
+      <div class="hero-stats">
+        <div class="hstat"><div class="n">${t.completedCourses}/${t.totalCourses}</div><div class="l">Requirements filled</div></div>
+        <div class="hstat"><div class="n">${t.remaining}</div><div class="l">Credits remaining</div></div>
+        ${data.student.transcriptTotalCredits != null ? `<div class="hstat"><div class="n">${data.student.transcriptTotalCredits}</div><div class="l">Credits earned (transcript)</div></div>` : ""}
+        <div class="hstat"><div class="n">${data.student.asOf || "—"}</div><div class="l">Transcript as of</div></div>
+      </div>
+    </div>
+    <div class="status-chip status-${status}">${statusLabel(status)}</div>
+  `;
+  requestAnimationFrame(()=>{
+    const ring = document.querySelector(".ring-fill");
+    if(ring) ring.style.strokeDashoffset = offset;
+  });
+}
+
+function renderChips(data){
+  const chips = [];
+  if(data.student.fieldOfStudy) chips.push(["Field of Study", data.student.fieldOfStudy]);
+  if(data.student.gender) chips.push(["Gender", data.student.gender]);
+  if(data.student.admission) chips.push(["Admission", data.student.admission]);
+  if(data.student.advisor) chips.push(["Academic Advisor", data.student.advisor]);
+  const row = document.getElementById("chipRow");
+  row.innerHTML = chips.map(([l,v])=>`<div class="chip">${l}: <b>${v}</b></div>`).join("");
+}
+
+function renderCategories(data){
+  const grid = document.getElementById("catGrid");
+  grid.innerHTML = "";
+  data.categories.forEach((cat)=>{
+    const completed = cat.courses.filter(x=>x.done).reduce((a,x)=>a+x.credit,0);
+    const isExtra = cat.required === 0;
+    const pct = isExtra ? 100 : Math.min(100, Math.round((completed/cat.required)*100));
+    const full = isExtra ? completed > 0 : completed >= cat.required;
+
+    const rows = cat.courses.map(cr=>{
+      const dotCls = cr.done ? "done" : "pending";
+      const nameCls = cr.done ? "" : "pending";
+      const titleAttr = cr.note ? ` title="${cr.note.replace(/"/g,'&quot;')}"` : "";
+      return `
+        <li class="course-row"${titleAttr}>
+          <span class="dot ${dotCls}">${cr.done ? checkIcon() : ""}</span>
+          <span class="course-name ${nameCls}">${cr.code ? cr.code + " — " + cr.name : cr.name}${cr.note ? ' <span style="opacity:.55;">ⓘ</span>' : ""}</span>
+          <span class="course-meta">${cr.credit} cr</span>
+          <span class="course-grade">${cr.grade || (!cr.done && cr.attemptGrade) || ""}</span>
+        </li>`;
+    }).join("");
+
+    const card = document.createElement("div");
+    card.className = "cat-card";
+    card.innerHTML = `
+      <div class="cat-head">
+        <div class="cat-name">${cat.name}</div>
+        <div class="cat-frac">${isExtra ? completed + ' cr' : completed + '/' + cat.required + ' cr'}</div>
+      </div>
+      ${isExtra ? '<div style="font-size:11px; color:var(--ink-soft); margin:-4px 0 8px;">Beyond degree requirements — not counted toward overall progress</div>' : `<div class="bar-track"><div class="bar-fill ${full ? 'full' : ''}" style="width:${pct}%"></div></div>`}
+      <div class="cat-toggle">
+        <svg class="chev" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+        <span>${cat.courses.length} item${cat.courses.length===1?'':'s'}</span>
+      </div>
+      <ul class="course-list">${rows}</ul>
+    `;
+    card.querySelector(".cat-head").addEventListener("click", ()=> card.classList.toggle("open"));
+    card.querySelector(".cat-toggle").addEventListener("click", ()=> card.classList.toggle("open"));
+    grid.appendChild(card);
+  });
+}
+
+function planKey(catName, item){ return catName + "::" + (item.code || item.name); }
+
+// Semester(s) each required course is offered in.
+// Sources: List_of_ALL_BAScii_Courses_Update_Apr_2026.xlsx - sheet ALL, column "Sememster"
+// (Revised Curriculum 2024 courses, 5608321/5608322); sheet Course Equivalency, column
+// "Semester Open" (Curriculum 2019 courses). 5536121 is not in that file: BAScii Student
+// Guidebook 2026, Recommended study plan (Y1S2).
+// Required courses not listed here, and all elective slots, show CHECK_SCHEDULE.
+const TERM_OFFERED = {
+  // Revised Curriculum 2024
+  "5600121":[2], "5600122":[1], "5600123":[1], "5600124":[1], "5600125":[2],
+  "5601104":[1], "5601105":[2], "5601203":[1], "5601204":[1], "5601205":[2], "5601206":[2],
+  "5602104":[1], "5602105":[1], "5602106":[2], "5602107":[2], "5602203":[1], "5602204":[2],
+  "5603103":[1], "5603104":[2], "5603203":[1], "5603204":[2], "5603303":[1], "5603304":[2],
+  "5603403":[1], "5603404":[2], "5608331":[1],
+  // Both curricula
+  "5536121":[2], "5608321":[1,2], "5608322":[1,2],
+  // Curriculum 2019 (ID 65-66)
+  "0201173":[1], "5695102":[1], "5695101":[2], "5698101":[2], "5600190":[2],
+  "5601101":[1], "5601102":[2], "5601103":[1,2], "5601201":[1,2], "5601202":[1,2], "5601301":[1,2],
+  "5602101":[1], "5602102":[1], "5602103":[2], "5602201":[2], "5602202":[1], "5602301":[1],
+  "5603101":[1], "5603102":[2], "5603201":[1], "5603202":[2], "5603301":[1], "5603302":[2],
+  "5603401":[1], "5603402":[2],
+};
+const CHECK_SCHEDULE = "Please check the class schedule";
+function offeredLabel(cr){
+  if(!cr.code) return CHECK_SCHEDULE;
+  const terms = [...new Set(String(cr.code).split(/\s*\/\s*/).flatMap(c => TERM_OFFERED[c] || []))].sort();
+  if(!terms.length) return CHECK_SCHEDULE;
+  return "Offered in " + terms.map(t => "Semester " + t).join(" and ");
+}
+
+function formatNoteHtml(note){
+  if(!note) return "";
+  return note.replace(
+    /(students still register under \d{7})/i,
+    '<b style="color:#B3261E;">$1</b>'
+  );
+}
+
+function renderRemaining(data){
+  const box = document.getElementById("remainingList");
+  const items = [];
+  data.categories.forEach(cat=>{
+    const completed = cat.courses.filter(x=>x.done).reduce((a,x)=>a+x.credit,0);
+    if(completed >= cat.required) return;
+    cat.courses.filter(x=>!x.done).forEach(cr=>{
+      items.push({
+        key: planKey(cat.name, cr),
+        cat: cat.name,
+        label: cr.code ? `${cr.code} — ${cr.name}` : cr.name,
+        credit: cr.credit,
+        needsInput: !cr.code,
+        note: cr.note,
+        reason: cr.attemptGrade ? `Not passed — grade ${cr.attemptGrade} on transcript` : (cr.code ? "Not found on transcript" : "Slot not yet filled"),
+        offered: offeredLabel(cr)
+      });
+    });
+  });
+
+  const mismatchItems = (data.mismatched || []).map(r => ({
+    isMismatch: true,
+    label: `${r.code} — ${r.name}`,
+    credit: null,
+    reason: "Wrong curriculum — contact the Office of Academic Affairs"
+  }));
+
+  if(items.length === 0 && mismatchItems.length === 0){
+    box.innerHTML = `<div class="empty-note">All curriculum requirements are satisfied — nothing outstanding.</div>`;
+    return;
+  }
+
+  box.innerHTML = mismatchItems.map(it => `
+    <div class="rem-row rem-row-mismatch">
+      <div class="req">${it.label}</div>
+      <div class="credit-badge">—</div>
+      <div class="reason mismatch-reason">⚠ ${it.reason}</div>
+      <span></span>
+    </div>`).join("") +
+    (items.length === 0 ? "" : items.map(it => {
+    const checked = planState.items.some(p=>p.key===it.key);
+    return `
+    <div class="rem-row">
+      <div class="req">${it.label}<div style="color:var(--ink-soft); font-weight:500; font-size:11.5px; margin-top:2px;">${it.cat}</div>${it.note ? `<div class="req-note">ℹ ${formatNoteHtml(it.note)}</div>` : ""}</div>
+      <div class="credit-badge">${it.credit} cr</div>
+      <div class="reason">${it.reason}<div class="offer-term${it.offered === CHECK_SCHEDULE ? ' check' : ''}">${it.offered}</div></div>
+      <label class="plan-check">
+        <input type="checkbox" data-key="${it.key}" data-cat="${it.cat}" data-label="${it.label.replace(/"/g,'&quot;')}" data-credit="${it.credit}" data-needsinput="${it.needsInput}" data-note="${(it.note||'').replace(/"/g,'&quot;')}" ${checked ? "checked" : ""}>
+        Plan for next term
+      </label>
+    </div>`;
+  }).join(""));
+
+  box.querySelectorAll('input[type="checkbox"]').forEach(cb=>{
+    cb.addEventListener("change", (e)=>{
+      const key = e.target.dataset.key;
+      if(e.target.checked){
+        if(!planState.items.some(p=>p.key===key)){
+          planState.items.push({
+            key, category: e.target.dataset.cat, label: e.target.dataset.label,
+            credit: parseFloat(e.target.dataset.credit),
+            needsInput: e.target.dataset.needsinput === "true",
+            note: e.target.dataset.note || "",
+            customName: "", customCode: ""
+          });
+        }
+      } else {
+        planState.items = planState.items.filter(p=>p.key!==key);
+      }
+      renderPlan();
+    });
+  });
+}
+
+function planTotalCredits(){
+  return planState.items.reduce((a,it)=>a+(it.credit||0), 0);
+}
+
+function renderPlan(){
+  const list = document.getElementById("planList");
+  const totalEl = document.getElementById("planTotal");
+
+  if(planState.items.length === 0){
+    list.innerHTML = `<li class="empty-note" style="padding:8px 0;">Tick items in "Remaining requirements" above to add them here.</li>`;
+    if(totalEl) totalEl.textContent = "";
+    return;
+  }
+
+  list.innerHTML = planState.items.map(it => {
+    if(!it.needsInput){
+      return `
+        <li class="plan-item" style="${it.note ? 'flex-direction:column; align-items:stretch;' : ''}">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span class="n">${it.label}</span>
+            <span class="c">${it.credit} cr · ${it.category}</span>
+            <button data-key="${it.key}" title="Remove">&times;</button>
+          </div>
+          ${it.note ? `<div class="req-note" style="margin-top:2px;">ℹ ${formatNoteHtml(it.note)}</div>` : ""}
+        </li>`;
+    }
+    const isSpec = it.category === "Specialization";
+    const isOther = it.customCode === "__other__" || (isSpec && it.customCode && !SPECIALIZATION_COURSES.some(c=>c.code===it.customCode));
+    const fieldsHtml = isSpec ? `
+        <div class="plan-item-fields">
+          <select data-key="${it.key}" data-field="specSelect">
+            <option value="">— Select a specialization course —</option>
+            ${SPECIALIZATION_COURSES.map(c=>`<option value="${c.code}" ${it.customCode===c.code?"selected":""}>${c.code} — ${c.name} (${c.instructor})</option>`).join("")}
+            <option value="__other__" ${isOther ? "selected":""}>Other / not listed — enter manually</option>
+          </select>
+        </div>
+        <div class="plan-item-fields" style="${isOther ? "" : "display:none;"}" data-key="${it.key}" data-otherfields>
+          <input type="text" placeholder="Course Name" data-key="${it.key}" data-field="customName" value="${(isOther ? (it.customName||"") : "").replace(/"/g,'&quot;')}">
+          <input type="text" placeholder="Course ID" data-key="${it.key}" data-field="customCode" value="${(isOther ? (it.customCode||"") : "").replace(/"/g,'&quot;')}">
+        </div>` : `
+        <div class="plan-item-fields">
+          <input type="text" placeholder="Course Name" data-key="${it.key}" data-field="customName" value="${(it.customName||"").replace(/"/g,'&quot;')}">
+          <input type="text" placeholder="Course ID" data-key="${it.key}" data-field="customCode" value="${(it.customCode||"").replace(/"/g,'&quot;')}">
+        </div>`;
+    return `
+      <li class="plan-item plan-item-input">
+        <div class="plan-item-top">
+          <span class="n">${it.label} <span style="color:var(--ink-soft); font-weight:400;">(open slot — ${isSpec ? "choose the actual course" : "enter the actual course"} below)</span></span>
+          <span class="c">${it.credit} cr · ${it.category}</span>
+          <button data-key="${it.key}" title="Remove">&times;</button>
+        </div>
+        ${fieldsHtml}
+      </li>`;
+  }).join("");
+
+  list.querySelectorAll("button[data-key]").forEach(btn=>{
+    btn.addEventListener("click", ()=>{
+      planState.items = planState.items.filter(p=>p.key!==btn.dataset.key);
+      renderPlan();
+      renderRemaining(currentData);
+    });
+  });
+  list.querySelectorAll('input[data-field]').forEach(inp=>{
+    inp.addEventListener("input", (e)=>{
+      const item = planState.items.find(p=>p.key===e.target.dataset.key);
+      if(item) item[e.target.dataset.field] = e.target.value;
+    });
+  });
+  list.querySelectorAll('select[data-field="specSelect"]').forEach(sel=>{
+    sel.addEventListener("change", (e)=>{
+      const item = planState.items.find(p=>p.key===e.target.dataset.key);
+      if(!item) return;
+      const val = e.target.value;
+      if(val === "__other__"){
+        item.customCode = "__other__";
+        item.customName = "";
+      } else {
+        const course = SPECIALIZATION_COURSES.find(c=>c.code===val);
+        item.customCode = course ? course.code : "";
+        item.customName = course ? course.name : "";
+      }
+      renderPlan();
+    });
+  });
+
+  if(totalEl) totalEl.textContent = `Total planned credits: ${planTotalCredits()} cr`;
+}
+
+function updateDownloadButtons(){
+  const has = !!currentData;
+  document.getElementById("previewBtn").disabled = !has;
+  document.getElementById("downloadXlsxBtn").disabled = !has;
+}
+
+function renderAll(data){
+  currentData = data;
+  planState.items = [];
+  document.getElementById("guideCard").style.display = "none";
+  document.getElementById("emptyState").style.display = "none";
+  document.getElementById("verifyState").style.display = "none";
+  document.getElementById("mainContent").style.display = "block";
+  renderHero(data);
+  renderChips(data);
+  renderCategories(data);
+  renderRemaining(data);
+  renderPlan();
+  updateDownloadButtons();
+  document.getElementById("fileNote").textContent =
+    `Loaded from uploaded file — ${data.student.name || "student"} (${data.student.id || "no ID found"}).` +
+    (data.student.verifiedAt ? ` Verified by student on ${data.student.verifiedAt}.` : "");
+}
+
+document.getElementById("semSelect").addEventListener("change", e=> planState.semester = e.target.value);
+document.getElementById("yearInput").addEventListener("input", e=> planState.year = e.target.value);
+
+/* ---------------------------------------------------------------
+   .xlsx checklist parsing (official template)
+--------------------------------------------------------------- */
+function parseWorkbook(workbook){
+  const sheetName = workbook.SheetNames[0];
+  const ws = workbook.Sheets[sheetName];
+  const rows = XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:null});
+
+  let student = { id:"", name:"", curriculum:"", asOf:"" };
+  rows.forEach(r=>{
+    const label = r[8], value = r[9];
+    if(typeof label !== "string") return;
+    const l = label.toLowerCase();
+    if(l.includes("student id")) student.id = value;
+    else if(l.includes("student name")) student.name = value;
+    else if(l.includes("curriculum")) student.curriculum = value;
+    else if(l.includes("as of") || l.includes("transcript")) student.asOf = value;
+  });
+  if(!student.name) student.name = "Uploaded student";
+
+  const categories = [];
+  let current = null;
+
+  for(let i=1;i<rows.length;i++){
+    const r = rows[i];
+    const [cat, code, name, credit, grade, check] = r;
+    if(cat === null || cat === undefined || cat === "" || cat === "Total Credits") continue;
+
+    const isHeaderRow = (code === null || code === undefined) && (name === null || name === undefined) &&
+                         (grade === null || grade === undefined) && (check === null || check === undefined) &&
+                         typeof credit === "number";
+
+    if(isHeaderRow){
+      current = { name: cat, required: credit, courses: [] };
+      categories.push(current);
+      continue;
+    }
+    if(!current){
+      current = { name: cat, required: 0, courses: [] };
+      categories.push(current);
+    }
+    const done = (check === true || check === "TRUE" || check === 1);
+    current.courses.push({
+      code: (code === null || code === undefined || code === "") ? null : String(code),
+      name: name || "Unnamed requirement",
+      credit: typeof credit === "number" ? credit : (parseFloat(credit) || 0),
+      grade: grade || null,
+      done
+    });
+  }
+
+  return { student, categories: categories.filter(cat=>cat.courses.length>0) };
+}
+
+/* ---------------------------------------------------------------
+   PDF transcript parsing
+--------------------------------------------------------------- */
+if(window.pdfjsLib){
+  pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+}
+const COURSE_ROW_RE = /^(\d{7})\s+(.+?)\s+(\d+\.\d+)\s+([A-Z][+]?)$/;
+
+async function extractTranscript(arrayBuffer){
+  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  let fullTextLines = [];
+
+  for(let p=1; p<=pdf.numPages; p++){
+    const page = await pdf.getPage(p);
+    const content = await page.getTextContent();
+
+    const lines = {};
+    content.items.forEach(item=>{
+      const y = Math.round(item.transform[5] / 3) * 3;
+      (lines[y] = lines[y] || []).push(item);
+    });
+    const ys = Object.keys(lines).map(Number).sort((a,b)=>b-a);
+    ys.forEach(y=>{
+      const line = lines[y].sort((a,b)=>a.transform[4]-b.transform[4]).map(i=>i.str).join(" ");
+      fullTextLines.push(line.replace(/\s+/g," ").trim());
+    });
+  }
+
+  const rows = [];
+  fullTextLines.forEach(line=>{
+    const m = line.match(COURSE_ROW_RE);
+    if(m) rows.push({ code: m[1], name: m[2].trim(), credit: parseFloat(m[3]), grade: m[4] });
+  });
+
+  // Header fields sit on the first lines of page 1, now in correct left-to-right,
+  // top-to-bottom reading order (grouped by line, sorted by x within each line).
+  const headerText = fullTextLines.slice(0, 12).join(" ");
+  const joined = fullTextLines.join(" ");
+  const nameMatch = headerText.match(/Name\s+(?:Miss|Mr\.?|Mrs\.?|Ms\.?)\s*([A-Za-z\-'\s]+?)\s+Student ID/i);
+  // Student ID is always three digits, five digits, two digits (e.g. "675 80146 56")
+  const idSpecific = headerText.match(/Student ID\.?\s*(\d{3}\s?\d{5}\s?\d{2})\b/i);
+  const idFallback = headerText.match(/(\d{3}\s\d{5}\s\d{2})\b/) || headerText.match(/Student ID\.?\s*([\d\s]{7,15})/i);
+  const idMatch = idSpecific || idFallback;
+  const asOfMatch = joined.match(/As of\s+(\d{1,2}\s+\w+\s+\d{4})/i);
+  const genderMatch = headerText.match(/Gender\s+(Male|Female)/i);
+  const admissionMatch = headerText.match(/Admission\s+([A-Za-z]+\s+\d{1,2},?\s*\d{4})/i);
+  const fieldMatch = fullTextLines.find(l => /^Field of Study/i.test(l));
+
+  return {
+    rows,
+    student: {
+      name: nameMatch ? nameMatch[1].trim() : "Uploaded student",
+      id: idMatch ? idMatch[1].replace(/\s+/g," ").trim() : "",
+      asOf: asOfMatch ? asOfMatch[1] : "",
+      gender: genderMatch ? genderMatch[1] : "",
+      admission: admissionMatch ? admissionMatch[1] : "",
+      fieldOfStudy: fieldMatch ? fieldMatch.replace(/^Field of Study\s*/i,"").trim() : "",
+      advisorFromFile: findAdvisorInText(joined)
+    }
+  };
+}
+
+/* ---------------------------------------------------------------
+   Upload handling
+--------------------------------------------------------------- */
+document.getElementById("uploadBtn").addEventListener("click", ()=> document.getElementById("fileInput").click());
+
+document.getElementById("fileInput").addEventListener("change", (ev)=>{
+  const file = ev.target.files[0];
+  if(!file) return;
+  const isPdf = /\.pdf$/i.test(file.name);
+  const reader = new FileReader();
+
+  reader.onload = async (e)=>{
+    try{
+      if(isPdf){
+        const { rows, student } = await extractTranscript(e.target.result);
+        if(rows.length === 0){
+          alert("Couldn't find any course rows in this PDF. It may be a scanned image rather than a text-based transcript — please upload the official BAScii checklist workbook instead.");
+          return;
+        }
+        const idDigits = (student.id || "").replace(/\s/g,"");
+        const cohortPrefix = idDigits.slice(0,2);
+        let master, curriculumLabel;
+        if(["67","68","69","70"].includes(cohortPrefix)){
+          master = MASTER_2024;
+          curriculumLabel = "Revised Curriculum 2024 (auto-detected — verify)";
+        } else if(cohortPrefix === "66"){
+          master = MASTER_ID66;
+          curriculumLabel = "Curriculum 2019 — Batch 066 (auto-detected — verify)";
+        } else if(cohortPrefix === "65"){
+          master = MASTER_ID65;
+          curriculumLabel = "Curriculum 2019 — Batch 065 (auto-detected — verify)";
+        } else {
+          master = MASTER_2024;
+          curriculumLabel = "Revised Curriculum 2024 (auto-detected — verify)";
+          if(cohortPrefix){
+            alert(`This transcript's ID prefix (${cohortPrefix}) isn't covered by this auto-parser (only 65, 66, and 67+ are supported). Results below assume Revised Curriculum 2024 and will be inaccurate — please use the checklist workbook workflow for this student instead.`);
+          }
+        }
+        const { categories, leftover, mismatched } = allocateTranscript(rows, master);
+        const transcriptTotalCredits = rows.filter(r => PASSING_GRADES.has((r.grade||"").toUpperCase())).reduce((a,r)=>a+r.credit,0);
+        const data = { student: { ...student, curriculum: curriculumLabel, transcriptTotalCredits }, categories, leftover, mismatched };
+        showVerify(data);
+      } else {
+        const data = new Uint8Array(e.target.result);
+        const wb = XLSX.read(data, {type:"array"});
+        const parsed = parseWorkbook(wb);
+        if(parsed.categories.length === 0){
+          alert("Couldn't find any curriculum rows in this file. Please upload the official BAScii checklist workbook.");
+          return;
+        }
+        showVerify(parsed);
+      }
+    }catch(err){
+      console.error(err);
+      alert("This file couldn't be read. Please upload a transcript PDF or a checklist workbook in the official template format.");
+    }
+  };
+  reader.readAsArrayBuffer(file);
+  ev.target.value = "";
+});
+
+/* ---------------------------------------------------------------
+   Verification step — student confirms their own ID/name and
+   signs off before the checked report can be viewed or exported.
+--------------------------------------------------------------- */
+let pendingData = null;
+let pendingSignatureDataUrl = null;
+let sigCanvas, sigCtx, sigDrawing = false, sigHasStrokes = false;
+
+function initSignatureCanvas(){
+  sigCanvas = document.getElementById("signatureCanvas");
+  sigCtx = sigCanvas.getContext("2d");
+  styleSigCtx();
+
+  function pos(e){
+    const rect = sigCanvas.getBoundingClientRect();
+    const scaleX = sigCanvas.width / rect.width;
+    const scaleY = sigCanvas.height / rect.height;
+    const p = e.touches ? e.touches[0] : e;
+    return { x: (p.clientX - rect.left) * scaleX, y: (p.clientY - rect.top) * scaleY };
+  }
+  function start(e){
+    e.preventDefault();
+    sigDrawing = true;
+    const p = pos(e);
+    sigCtx.beginPath();
+    sigCtx.moveTo(p.x, p.y);
+  }
+  function move(e){
+    if(!sigDrawing) return;
+    e.preventDefault();
+    const p = pos(e);
+    sigCtx.lineTo(p.x, p.y);
+    sigCtx.stroke();
+    sigHasStrokes = true;
+  }
+  function end(){
+    if(!sigDrawing) return;
+    sigDrawing = false;
+    if(sigHasStrokes){
+      pendingSignatureDataUrl = sigCanvas.toDataURL("image/png");
+      updateVerifyButton();
+    }
+  }
+  sigCanvas.addEventListener("mousedown", start);
+  sigCanvas.addEventListener("mousemove", move);
+  window.addEventListener("mouseup", end);
+  sigCanvas.addEventListener("touchstart", start, { passive:false });
+  sigCanvas.addEventListener("touchmove", move, { passive:false });
+  sigCanvas.addEventListener("touchend", end);
+}
+
+function styleSigCtx(){
+  sigCtx.lineWidth = 2.4;
+  sigCtx.lineCap = "round";
+  sigCtx.lineJoin = "round";
+  sigCtx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--ink").trim() || "#18130A";
+}
+
+function clearSignatureCanvas(){
+  sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+  sigHasStrokes = false;
+  if(document.getElementById("tabDraw").classList.contains("active")) pendingSignatureDataUrl = null;
+  updateVerifyButton();
+}
+
+document.getElementById("clearSignatureBtn").addEventListener("click", clearSignatureCanvas);
+
+function setSignatureTab(mode){
+  const isDraw = mode === "draw";
+  document.getElementById("tabDraw").classList.toggle("active", isDraw);
+  document.getElementById("tabUpload").classList.toggle("active", !isDraw);
+  document.getElementById("drawPane").style.display = isDraw ? "block" : "none";
+  document.getElementById("uploadPane").style.display = isDraw ? "none" : "block";
+  // switching modes clears whichever signature was pending, so only one source is active at a time
+  if(isDraw){
+    pendingSignatureDataUrl = sigHasStrokes ? sigCanvas.toDataURL("image/png") : null;
+  } else {
+    const prev = document.getElementById("signaturePreview");
+    pendingSignatureDataUrl = (prev.style.display !== "none" && prev.src) ? prev.src : null;
+  }
+  updateVerifyButton();
+}
+document.getElementById("tabDraw").addEventListener("click", ()=> setSignatureTab("draw"));
+document.getElementById("tabUpload").addEventListener("click", ()=> setSignatureTab("upload"));
+
+function showVerify(data){
+  pendingData = data;
+  data.student.advisor = data.student.advisorFromFile || "";
+  pendingSignatureDataUrl = null;
+  document.getElementById("verifyId").textContent = data.student.id || "— not found —";
+  document.getElementById("verifyName").textContent = data.student.name || "— not found —";
+  const advSel = document.getElementById("verifyAdvisor");
+  if(advSel.options.length === 1){
+    ADVISORS.forEach(n => { const o = document.createElement("option"); o.value = n; o.textContent = n; advSel.appendChild(o); });
+  }
+  advSel.value = data.student.advisor;
+  document.getElementById("verifyAdvisorHint").textContent = data.student.advisor
+    ? "Found in your uploaded file — please check."
+    : "Not found in your uploaded file — please select your advisor.";
+  document.getElementById("verifyCheckbox").checked = false;
+  document.getElementById("signatureInput").value = "";
+  const prev = document.getElementById("signaturePreview");
+  prev.style.display = "none";
+  prev.src = "";
+  if(!sigCanvas) initSignatureCanvas();
+  clearSignatureCanvas();
+  setSignatureTab("draw");
+  updateVerifyButton();
+
+  document.getElementById("guideCard").style.display = "none";
+  document.getElementById("emptyState").style.display = "none";
+  document.getElementById("mainContent").style.display = "none";
+  document.getElementById("verifyState").style.display = "block";
+}
+
+function updateVerifyButton(){
+  const ok = document.getElementById("verifyCheckbox").checked && !!pendingSignatureDataUrl &&
+             !!document.getElementById("verifyAdvisor").value;
+  document.getElementById("verifyConfirmBtn").disabled = !ok;
+}
+
+document.getElementById("verifyCheckbox").addEventListener("change", updateVerifyButton);
+document.getElementById("verifyAdvisor").addEventListener("change", updateVerifyButton);
+
+document.getElementById("signatureInput").addEventListener("change", (e)=>{
+  const f = e.target.files[0];
+  if(!f) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    pendingSignatureDataUrl = reader.result;
+    const prev = document.getElementById("signaturePreview");
+    prev.src = pendingSignatureDataUrl;
+    prev.style.display = "block";
+    updateVerifyButton();
+  };
+  reader.readAsDataURL(f);
+});
+
+document.getElementById("verifyCancelBtn").addEventListener("click", ()=>{
+  pendingData = null;
+  pendingSignatureDataUrl = null;
+  document.getElementById("verifyState").style.display = "none";
+  document.getElementById("guideCard").style.display = "block";
+  document.getElementById("emptyState").style.display = "block";
+});
+
+document.getElementById("verifyConfirmBtn").addEventListener("click", ()=>{
+  if(!pendingData || !pendingSignatureDataUrl) return;
+  pendingData.student.signatureDataUrl = pendingSignatureDataUrl;
+  pendingData.student.advisor = document.getElementById("verifyAdvisor").value;
+  pendingData.student.verifiedAt = new Date().toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"});
+  document.getElementById("verifyState").style.display = "none";
+  const leftover = pendingData.leftover;
+  renderAll(pendingData);
+  if(leftover && leftover.length){
+    document.getElementById("fileNote").textContent +=
+      ` Note: ${leftover.length} transcript course(s) didn't match any open slot and aren't reflected above — review manually: ` +
+      leftover.map(r=>r.code).join(", ") + ".";
+  }
+  pendingData = null;
+  pendingSignatureDataUrl = null;
+});
+
+/* ---------------------------------------------------------------
+   Report preview modal — shows the same content as the .xlsx export
+   so the student/advisor can check it before actually downloading.
+--------------------------------------------------------------- */
+function renderPreview(){
+  if(!currentData) return;
+  const s = currentData.student;
+  const t = computeTotals(currentData);
+  const status = overallStatus(t);
+  const pct = Math.round((t.completed / t.required) * 100);
+
+  let html = `
+    <div class="pv-banner">
+      <p class="t">${s.name || "Uploaded student"}</p>
+      <p class="s">ID ${s.id || "—"} · ${s.curriculum || "Curriculum not specified"}</p>
+    </div>
+
+    <div class="pv-section-title">Student Info</div>
+    <div class="pv-info-grid">
+      <div><span class="l">Student ID</span>${s.id || "-"}</div>
+      <div><span class="l">Student Name</span>${s.name || "-"}</div>
+      <div><span class="l">Field of Study</span>${s.fieldOfStudy || "-"}</div>
+      <div><span class="l">Curriculum</span>${s.curriculum || "-"}</div>
+      <div><span class="l">Transcript As Of</span>${s.asOf || "-"}</div>
+      <div><span class="l">Report Generated</span>${new Date().toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"})}</div>
+      <div><span class="l">Academic Advisor</span>${s.advisor || "— not on roster —"}</div>
+      <div><span class="l">Overall Status</span><b>${statusLabel(status)}</b> (${t.completed}/${t.required} cr, ${pct}%)</div>
+    </div>
+  `;
+
+  html += `<div class="pv-section-title">Curriculum Check</div>`;
+  currentData.categories.forEach(cat=>{
+    const completed = cat.courses.filter(x=>x.done).reduce((a,x)=>a+x.credit,0);
+    html += `
+      <div class="pv-cat">
+        <div class="pv-cat-head"><span>${cat.name}</span><span>${completed}/${cat.required} cr</span></div>
+        <table class="pv-table">
+          <thead><tr><th>Course No.</th><th>Course Name</th><th>Credit</th><th>Grade</th><th>Status</th></tr></thead>
+          <tbody>
+            ${cat.courses.map(cr=>`
+              <tr>
+                <td>${cr.code || "—"}</td>
+                <td>${cr.name}${cr.note ? `<div class="pv-note">${cr.note}</div>` : ""}</td>
+                <td>${cr.credit}</td>
+                <td>${cr.grade || (!cr.done && cr.attemptGrade) || ""}</td>
+                <td class="${cr.done ? "pv-status-done" : "pv-status-pending"}">${cr.done ? "Completed" : (cr.attemptGrade ? "Not passed" : "Pending")}</td>
+              </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>`;
+  });
+
+  html += `<div class="pv-section-title">Plan for Upcoming Term — Semester ${planState.semester}, AY ${planState.year || "—"}</div>`;
+  if(planState.items.length === 0){
+    html += `<p class="pv-note">No courses planned yet.</p>`;
+  } else {
+    html += `
+      <table class="pv-table">
+        <thead><tr><th>Course ID</th><th>Course Name</th><th>Category</th><th>Credit</th></tr></thead>
+        <tbody>
+          ${planState.items.map(it=>{
+            const hasCustom = it.needsInput && (it.customCode || it.customName);
+            const idCol = hasCustom ? (it.customCode || "—") : (it.needsInput ? "—" : it.label.split(" — ")[0]);
+            const nameCol = hasCustom ? `${it.customName || "Unnamed course"}<div class="pv-note">for: ${it.label}</div>` : it.label;
+            return `<tr><td>${idCol}</td><td>${nameCol}</td><td>${it.category}</td><td>${it.credit}</td></tr>`;
+          }).join("")}
+        </tbody>
+      </table>
+      <div class="pv-total-row">Total planned credits: ${planTotalCredits()} cr</div>`;
+  }
+
+  html += `<div class="pv-section-title">Student Verification</div>`;
+  html += `
+    <div class="pv-info-grid">
+      <div><span class="l">Confirmed by</span>${s.name || "-"}</div>
+      <div><span class="l">Date</span>${s.verifiedAt || "-"}</div>
+    </div>
+    <div class="pv-sig-box">
+      ${s.signatureDataUrl ? `<img src="${s.signatureDataUrl}" alt="Signature">` : "No signature captured."}
+      <span>I have checked and confirm that the Student ID and Name on this report are correct.</span>
+    </div>`;
+
+  html += `<div class="pv-section-title">Academic Advisor Approval</div>`;
+  html += `
+    <div class="pv-info-grid"><div><span class="l">Academic Advisor</span>${s.advisor || "— not on roster —"}</div></div>
+    <div class="pv-sig-box">Signature: ______________________&nbsp;&nbsp;&nbsp; Date: ______________</div>`;
+
+  document.getElementById("previewBody").innerHTML = html;
+}
+
+function openPreview(){
+  if(!currentData) return;
+  renderPreview();
+  document.getElementById("previewBackdrop").style.display = "flex";
+}
+function closePreview(){
+  document.getElementById("previewBackdrop").style.display = "none";
+}
+document.getElementById("previewBtn").addEventListener("click", openPreview);
+document.getElementById("previewCloseBtn").addEventListener("click", closePreview);
+document.getElementById("previewCloseBtn2").addEventListener("click", closePreview);
+document.getElementById("previewBackdrop").addEventListener("click", (e)=>{
+  if(e.target.id === "previewBackdrop") closePreview();
+});
+document.getElementById("previewDownloadBtn").addEventListener("click", ()=>{
+  downloadXlsx();
+});
+
+/* ---------------------------------------------------------------
+   Downloads
+--------------------------------------------------------------- */
+function sanitize(s){
+  return String(s || "Student").trim().replace(/[^\w]+/g,"_").replace(/^_+|_+$/g,"");
+}
+
+// Standard browser download (works outside Claude).
+async function saveFile(filename, data){
+  try{
+    const blob = new Blob([data], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }catch(err){
+    console.error(err);
+    alert("Couldn't save the file" + (err && err.message ? ": " + err.message : "."));
+  }
+}
+
+const XL_COLORS = {
+  accent:"FFAA8313", accentSoft:"FFF3E7CB", ink:"FF18130A", inkSoft:"FF6E6659",
+  good:"FF0E9B72", goodSoft:"FFDBF3EA", miss:"FF5D4008", missSoft:"FFEFE6D2",
+  stripe:"FFF4F3F1", white:"FFFFFFFF", line:"FFE1DACB"
+};
+function xlBorder(color){
+  const b = { style:"thin", color:{argb:color} };
+  return { top:b, left:b, bottom:b, right:b };
+}
+function xlFill(argb){ return { type:"pattern", pattern:"solid", fgColor:{argb} }; }
+
+async function downloadXlsx(){
+  if(!currentData) return;
+  const s = currentData.student;
+  const t = computeTotals(currentData);
+  const status = overallStatus(t);
+  const pct = Math.round((t.completed / t.required) * 100);
+
+  const wb = new ExcelJS.Workbook();
+  wb.creator = "CSII Registrar & Academic Affairs";
+  wb.created = new Date();
+  const ws = wb.addWorksheet("Curriculum Check", { properties:{ defaultRowHeight:17 } });
+  ws.columns = [{width:17},{width:13},{width:46},{width:9},{width:9},{width:13},{width:30}];
+
+  let r = 1;
+
+  ws.mergeCells(r,1,r,7);
+  let cell = ws.getCell(r,1);
+  cell.value = "BAScii Curriculum Check Report";
+  cell.font = { bold:true, size:16, color:{argb:XL_COLORS.white} };
+  cell.fill = xlFill(XL_COLORS.accent);
+  cell.alignment = { vertical:"middle", indent:1 };
+  ws.getRow(r).height = 30;
+  r++;
+
+  ws.mergeCells(r,1,r,7);
+  cell = ws.getCell(r,1);
+  cell.value = "Chulalongkorn School of Integrated Innovation";
+  cell.font = { italic:true, size:10, color:{argb:XL_COLORS.inkSoft} };
+  cell.alignment = { indent:1 };
+  r += 2;
+
+  function infoRow(label1, value1, label2, value2){
+    ws.getCell(r,1).value = label1; ws.getCell(r,1).font = { bold:true, size:9.5, color:{argb:XL_COLORS.inkSoft} };
+    ws.mergeCells(r,2,r,4);
+    ws.getCell(r,2).value = value1 || "-"; ws.getCell(r,2).font = { size:10.5, color:{argb:XL_COLORS.ink} };
+    ws.getCell(r,5).value = label2; ws.getCell(r,5).font = { bold:true, size:9.5, color:{argb:XL_COLORS.inkSoft} };
+    ws.mergeCells(r,6,r,7);
+    ws.getCell(r,6).value = value2 || "-"; ws.getCell(r,6).font = { size:10.5, color:{argb:XL_COLORS.ink} };
+    r++;
+  }
+  infoRow("STUDENT ID", s.id, "STUDENT NAME", s.name);
+  infoRow("FIELD OF STUDY", s.fieldOfStudy, "CURRICULUM", s.curriculum);
+  infoRow("TRANSCRIPT AS OF", s.asOf, "REPORT GENERATED",
+    new Date().toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"}));
+
+  ws.getCell(r,1).value = "ACADEMIC ADVISOR";
+  ws.getCell(r,1).font = { bold:true, size:9.5, color:{argb:XL_COLORS.inkSoft} };
+  ws.mergeCells(r,2,r,7);
+  ws.getCell(r,2).value = s.advisor || "— not on roster —";
+  ws.getCell(r,2).font = { size:10.5, color:{argb:XL_COLORS.ink} };
+  r++;
+  r++;
+
+  ws.mergeCells(r,1,r,7);
+  cell = ws.getCell(r,1);
+  cell.value = `Overall: ${t.completed} / ${t.required} credits completed (${pct}%) — ${statusLabel(status)}`;
+  const bandFg = status==="COMPLETED"?XL_COLORS.good : status==="IN_PROGRESS"?XL_COLORS.accent : XL_COLORS.miss;
+  const bandBg = status==="COMPLETED"?XL_COLORS.goodSoft : status==="IN_PROGRESS"?XL_COLORS.accentSoft : XL_COLORS.missSoft;
+  cell.font = { bold:true, size:11, color:{argb:bandFg} };
+  cell.fill = xlFill(bandBg);
+  cell.alignment = { vertical:"middle", indent:1 };
+  ws.getRow(r).height = 22;
+  r += 2;
+
+  const headerRowIdx = r;
+  const headers = ["Category","Course No.","Course Name","Credit","Grade","Status","Remark"];
+  headers.forEach((h,i)=>{
+    const c = ws.getCell(r, i+1);
+    c.value = h;
+    c.font = { bold:true, size:9.5, color:{argb:XL_COLORS.white} };
+    c.fill = xlFill(XL_COLORS.accent);
+    c.alignment = { vertical:"middle", horizontal: i===2 ? "left" : "center" };
+    c.border = xlBorder(XL_COLORS.line);
+  });
+  ws.getRow(r).height = 19;
+  r++;
+
+  currentData.categories.forEach(cat=>{
+    const completed = cat.courses.filter(x=>x.done).reduce((a,x)=>a+x.credit,0);
+    ws.mergeCells(r,1,r,7);
+    cell = ws.getCell(r,1);
+    cell.value = `${cat.name}   —   ${completed}/${cat.required} credits`;
+    cell.font = { bold:true, size:10, color:{argb:XL_COLORS.ink} };
+    cell.fill = xlFill(XL_COLORS.accentSoft);
+    cell.alignment = { indent:1, vertical:"middle" };
+    ws.getRow(r).height = 18;
+    r++;
+
+    cat.courses.forEach((cr,idx)=>{
+      const vals = [cat.name, cr.code || "", cr.name, cr.credit, cr.grade || (!cr.done && cr.attemptGrade) || "", cr.done ? "Completed" : (cr.attemptGrade ? "Not passed" : "Pending"), cr.note || ""];
+      vals.forEach((v,i)=>{
+        const c = ws.getCell(r, i+1);
+        c.value = v;
+        c.font = { size:9.5, color:{argb: cr.done ? XL_COLORS.ink : XL_COLORS.inkSoft} };
+        c.border = xlBorder(XL_COLORS.line);
+        c.alignment = { vertical:"middle", horizontal: (i===3||i===4) ? "center" : (i===5 ? "center" : "left") };
+        if(idx % 2 === 1) c.fill = xlFill(XL_COLORS.stripe);
+      });
+      const statusCell = ws.getCell(r,6);
+      statusCell.font = { bold:true, size:9.5, color:{argb: cr.done ? XL_COLORS.good : XL_COLORS.miss} };
+      r++;
+    });
+  });
+
+  ws.mergeCells(r,1,r,5);
+  ws.getCell(r,1).value = "TOTAL CREDITS";
+  ws.getCell(r,1).font = { bold:true, size:10.5 };
+  ws.mergeCells(r,6,r,7);
+  ws.getCell(r,6).value = `${t.completed} / ${t.required} cr`;
+  ws.getCell(r,6).font = { bold:true, size:10.5 };
+  ws.getRow(r).height = 20;
+  r += 2;
+
+  ws.mergeCells(r,1,r,7);
+  cell = ws.getCell(r,1);
+  cell.value = `Planned for Upcoming Term — Semester ${planState.semester}, AY ${planState.year || "—"}`;
+  cell.font = { bold:true, size:10.5, color:{argb:XL_COLORS.white} };
+  cell.fill = xlFill(XL_COLORS.accent);
+  cell.alignment = { indent:1, vertical:"middle" };
+  ws.getRow(r).height = 19;
+  r++;
+
+  if(planState.items.length === 0){
+    ws.mergeCells(r,1,r,7);
+    ws.getCell(r,1).value = "No courses planned yet.";
+    ws.getCell(r,1).font = { italic:true, size:10, color:{argb:XL_COLORS.inkSoft} };
+    r++;
+  } else {
+    ws.mergeCells(r,2,r,4); ws.mergeCells(r,5,r,6);
+    const planHeaders = [[1,"Course ID"], [2,"Course Name"], [5,"Category"], [7,"Credit"]];
+    planHeaders.forEach(([ci,h])=>{
+      const c = ws.getCell(r,ci);
+      c.value = h;
+      c.font = { bold:true, size:9.5, color:{argb:XL_COLORS.white} };
+      c.fill = xlFill(XL_COLORS.accent);
+      c.alignment = { indent:1, vertical:"middle" };
+    });
+    r++;
+    planState.items.forEach((it,idx)=>{
+      ws.mergeCells(r,2,r,4); ws.mergeCells(r,5,r,6);
+      const hasCustom = it.needsInput && (it.customCode || it.customName);
+      ws.getCell(r,1).value = hasCustom ? (it.customCode || "—") : (it.needsInput ? "—" : it.label.split(" — ")[0]);
+      ws.getCell(r,2).value = hasCustom ? `${it.customName || "Unnamed course"}  (for: ${it.label})` : it.label;
+      ws.getCell(r,5).value = it.category;
+      ws.getCell(r,7).value = it.credit;
+      [1,2,5,7].forEach(ci=>{
+        const c = ws.getCell(r,ci);
+        c.font = { size:9.5, color:{argb:XL_COLORS.ink} };
+        c.alignment = { indent:1, vertical:"middle", horizontal: ci===7 ? "center" : "left" };
+        c.border = xlBorder(XL_COLORS.line);
+        if(idx % 2 === 1) c.fill = xlFill(XL_COLORS.stripe);
+      });
+      r++;
+    });
+    ws.mergeCells(r,1,r,6);
+    ws.getCell(r,1).value = "TOTAL PLANNED CREDITS";
+    ws.getCell(r,1).font = { bold:true, size:10, color:{argb:XL_COLORS.ink} };
+    ws.getCell(r,1).alignment = { indent:1, vertical:"middle", horizontal:"right" };
+    ws.getCell(r,7).value = planTotalCredits();
+    ws.getCell(r,7).font = { bold:true, size:10, color:{argb:XL_COLORS.ink} };
+    ws.getCell(r,7).alignment = { horizontal:"center", vertical:"middle" };
+    ws.getRow(r).height = 19;
+    r++;
+  }
+
+  // --- Student verification ---
+  r += 1;
+  ws.mergeCells(r,1,r,7);
+  cell = ws.getCell(r,1);
+  cell.value = "Student Verification";
+  cell.font = { bold:true, size:10.5, color:{argb:XL_COLORS.white} };
+  cell.fill = xlFill(XL_COLORS.accent);
+  cell.alignment = { indent:1, vertical:"middle" };
+  ws.getRow(r).height = 19;
+  r++;
+
+  ws.getCell(r,1).value = "Confirmed by:";
+  ws.getCell(r,1).font = { bold:true, size:9.5, color:{argb:XL_COLORS.inkSoft} };
+  ws.mergeCells(r,2,r,4);
+  ws.getCell(r,2).value = s.name || "-";
+  ws.getCell(r,2).font = { size:10.5, color:{argb:XL_COLORS.ink} };
+  ws.getCell(r,5).value = "Date:";
+  ws.getCell(r,5).font = { bold:true, size:9.5, color:{argb:XL_COLORS.inkSoft} };
+  ws.mergeCells(r,6,r,7);
+  ws.getCell(r,6).value = s.verifiedAt || "-";
+  ws.getCell(r,6).font = { size:10.5, color:{argb:XL_COLORS.ink} };
+  r++;
+
+  ws.getCell(r,1).value = "Statement:";
+  ws.getCell(r,1).font = { bold:true, size:9.5, color:{argb:XL_COLORS.inkSoft} };
+  ws.mergeCells(r,2,r,7);
+  ws.getCell(r,2).value = "I have checked and confirm that the Student ID and Name on this report are correct.";
+  ws.getCell(r,2).font = { italic:true, size:9.5, color:{argb:XL_COLORS.ink} };
+  r++;
+
+  ws.getCell(r,1).value = "Signature:";
+  ws.getCell(r,1).font = { bold:true, size:9.5, color:{argb:XL_COLORS.inkSoft} };
+  const sigRowStart = r;
+  if(s.signatureDataUrl){
+    const m = s.signatureDataUrl.match(/^data:image\/(png|jpe?g);base64,(.+)$/i);
+    if(m){
+      const ext = m[1].toLowerCase() === "jpg" ? "jpeg" : m[1].toLowerCase();
+      const imgId = wb.addImage({ base64: s.signatureDataUrl, extension: ext });
+      ws.addImage(imgId, { tl: { col: 1, row: sigRowStart - 1 }, ext: { width: 150, height: 60 } });
+    }
+  }
+  for(let i=0;i<4;i++){ ws.getRow(r).height = 16; r++; }
+
+  // --- Academic advisor approval ---
+  r += 1;
+  ws.mergeCells(r,1,r,7);
+  cell = ws.getCell(r,1);
+  cell.value = "Academic Advisor Approval";
+  cell.font = { bold:true, size:10.5, color:{argb:XL_COLORS.white} };
+  cell.fill = xlFill(XL_COLORS.accent);
+  cell.alignment = { indent:1, vertical:"middle" };
+  ws.getRow(r).height = 19;
+  r++;
+
+  ws.getCell(r,1).value = "Academic Advisor:";
+  ws.getCell(r,1).font = { bold:true, size:9.5, color:{argb:XL_COLORS.inkSoft} };
+  ws.mergeCells(r,2,r,7);
+  ws.getCell(r,2).value = s.advisor || "— not on roster —";
+  ws.getCell(r,2).font = { size:10.5, color:{argb:XL_COLORS.ink} };
+  r++;
+
+  ws.getCell(r,1).value = "Signature:";
+  ws.getCell(r,1).font = { bold:true, size:9.5, color:{argb:XL_COLORS.inkSoft} };
+  ws.mergeCells(r,2,r,4);
+  const advSigCell = ws.getCell(r,2);
+  advSigCell.border = { bottom: { style:"thin", color:{argb:XL_COLORS.line} } };
+  ws.getCell(r,5).value = "Date:";
+  ws.getCell(r,5).font = { bold:true, size:9.5, color:{argb:XL_COLORS.inkSoft} };
+  ws.mergeCells(r,6,r,7);
+  ws.getCell(r,6).border = { bottom: { style:"thin", color:{argb:XL_COLORS.line} } };
+  ws.getRow(r).height = 30;
+  r++;
+  r++;
+
+  ws.views = [{ state:"frozen", ySplit: headerRowIdx }];
+
+  const buffer = await wb.xlsx.writeBuffer();
+  const filename = `Curriculum_Check_${sanitize(s.id)}_${sanitize(s.name)}.xlsx`;
+  await saveFile(filename, buffer);
+}
+
+document.getElementById("downloadXlsxBtn").addEventListener("click", downloadXlsx);
+</script>
+</body>
+</html>
