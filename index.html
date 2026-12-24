@@ -403,9 +403,9 @@
     <div class="actions" id="topActions">
       <button class="btn btn-primary" id="uploadBtn">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
-        Upload transcript (PDF or .xlsx)
+        Upload transcript (PDF)
       </button>
-      <input type="file" id="fileInput" accept=".xlsx,.xls,.pdf">
+      <input type="file" id="fileInput" accept=".pdf,application/pdf">
       <button class="btn" id="previewBtn" disabled>Preview report</button>
       <button class="btn" id="downloadXlsxBtn" disabled>Download .xlsx</button>
     </div>
@@ -436,7 +436,7 @@
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg>
     </div>
     <h2>No transcript loaded yet</h2>
-    <p>Upload a student's transcript (PDF) or a filled BAScii checklist workbook to see their curriculum status here.</p>
+    <p>Upload your Grade Report (PDF) to see your curriculum status here.</p>
   </div>
 
   <div class="verify-card" id="verifyState" style="display:none;">
@@ -740,8 +740,9 @@ const MASTER_ID66 = [
     fixed("5536121","English Technical Writing for Innovators",3),
     open("Foreign language (not mother tongue)",3, isLangCode),
     fixed("0201173","Rethinking Justice for Innovators",3, eq("5606308")),
-    fixed("5695102","Professional Communication Skills for Innovators",3, eq("5600187")),
-    choice(["5695101","5698101"],"Design and Development of Product Prototype / Emerging Technologies for Lifelong Learning (choose 1)",3, eq("5600125")),
+    // Batch 005 rule (user-confirmed): if not passed, the named substitute first, then any passing 5600XXX.
+    fixed("5695102","Professional Communication Skills for Innovators",3, [eq("5600187"), isGenEdCode]),
+    choice(["5695101","5698101"],"Design and Development of Product Prototype / Emerging Technologies for Lifelong Learning (choose 1)",3, [eq("5600125"), isGenEdCode]),
     open("Gen-Ed elective",3, isGenEdOrAny, SU_GRADING_NOTE), open("Gen-Ed elective",3, isGenEdOrAny, SU_GRADING_NOTE), open("Gen-Ed elective",3, isGenEdOrAny, SU_GRADING_NOTE),
     open("Gen-Ed elective",3, isGenEdOrAny, SU_GRADING_NOTE), open("Gen-Ed elective",3, isGenEdOrAny, SU_GRADING_NOTE),
   ]},
@@ -840,16 +841,25 @@ function allocateTranscript(transcriptRows, master){
 
   // Pass 1b — substitute courses for fixed/choice slots that allow a fallback
   // (e.g. any course still missing after an exact match attempt)
-  pendingFallback.forEach(({ slot, courseObj }) => {
-    const hit = passed.find(r => !used.has(r.code) && slot.fallbackRule(r.code));
-    if(hit){
-      used.add(hit.code);
-      courseObj.code = hit.code;
-      courseObj.name = hit.name + " (substitute — verify)";
-      courseObj.grade = hit.grade;
-      courseObj.done = true;
-    }
-  });
+  // A fallbackRule may be one test or a list in priority order: every slot tries its
+  // first test before any slot tries its next one (so a named substitute is never
+  // taken by another slot's generic 5600XXX rule).
+  const rulesOf = slot => Array.isArray(slot.fallbackRule) ? slot.fallbackRule : [slot.fallbackRule];
+  const maxLevel = Math.max(0, ...pendingFallback.map(({ slot }) => rulesOf(slot).length));
+  for(let level = 0; level < maxLevel; level++){
+    pendingFallback.forEach(({ slot, courseObj }) => {
+      const rule = rulesOf(slot)[level];
+      if(courseObj.done || !rule) return;
+      const hit = passed.find(r => !used.has(r.code) && rule(r.code));
+      if(hit){
+        used.add(hit.code);
+        courseObj.code = hit.code;
+        courseObj.name = hit.name + " (substitute — verify)";
+        courseObj.grade = hit.grade;
+        courseObj.done = true;
+      }
+    });
+  }
 
   // Pass 2 — foreign language is its own single-match requirement, handled
   // before the cascade below (it isn't part of the Specialization → General
@@ -1409,6 +1419,11 @@ document.getElementById("fileInput").addEventListener("change", (ev)=>{
   const file = ev.target.files[0];
   if(!file) return;
   const isPdf = /\.pdf$/i.test(file.name);
+  if(!isPdf){
+    alert("Please upload your Grade Report as a PDF file (from reg.chula, \"Print All Grade Report\").");
+    ev.target.value = "";
+    return;
+  }
   const reader = new FileReader();
 
   reader.onload = async (e)=>{
@@ -1416,7 +1431,7 @@ document.getElementById("fileInput").addEventListener("change", (ev)=>{
       if(isPdf){
         const { rows, student } = await extractTranscript(e.target.result);
         if(rows.length === 0){
-          alert("Couldn't find any course rows in this PDF. It may be a scanned image rather than a text-based transcript — please upload the official BAScii checklist workbook instead.");
+          alert("Couldn't find any courses in this PDF. Please download your Grade Report again from reg.chula (\"Print All Grade Report\") and upload the PDF. Screenshots and photos can't be read.");
           return;
         }
         const idDigits = (student.id || "").replace(/\s/g,"");
@@ -1454,7 +1469,7 @@ document.getElementById("fileInput").addEventListener("change", (ev)=>{
       }
     }catch(err){
       console.error(err);
-      alert("This file couldn't be read. Please upload a transcript PDF or a checklist workbook in the official template format.");
+      alert("This file couldn't be read. Please download your Grade Report again from reg.chula (\"Print All Grade Report\") and upload the PDF. If the problem continues, contact the Office of Academic Affairs.");
     }
   };
   reader.readAsArrayBuffer(file);
